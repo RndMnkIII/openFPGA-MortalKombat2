@@ -8,6 +8,25 @@ An openFPGA core for the Analogue Pocket that runs Midway's **T-Unit** arcade ha
 
 It appears on the Pocket under **Arcade > Mortal Kombat II**. Tested on hardware: full speed, sound, CMOS saves. In simulation its CPU trace matches MAME for 2 million instructions, and 720 frames plus 13 s of audio match MAME's output.
 
+## Supported hacks
+These hacks run on the v0.1.0 core as it is, with no core update needed. Each one has been run on a Pocket.
+
+| Hack | Version | ROM zips needed | ROM file |
+|---|---|---|---|
+| Mortal Kombat II Plus (Beta 2) | 2.8.5 plus beta 2, 2018-12-23 | `mk2p.zip` + `mk2.zip` | `mk2p.rom` |
+| Ultimate Mortal Kombat II Tournament Edition | 5.0.053 | `mk2ute.zip` + `mk2.zip` | `mk2ute.rom` |
+| Mortal Kombat II Challenger | MAME set `mk2chal` | `mk2chal.zip` + `mk2.zip` | `mk2chal.rom` |
+
+<img src="images/mk2-plus-title.png" width="32%" alt="MK2 Plus title">
+<img src="images/mk2-plus-survival.png" width="32%" alt="MK2 Plus, Survival Mode">
+<img src="images/umk2-te-title.png" width="32%" alt="Ultimate MK2 Tournament Edition 5.0.053 title">
+
+1. Install the core first (see below).
+2. Download [MK2.Hack.Pack.v1.zip](https://github.com/emdavfpga-code/openFPGA-MortalKombat2/raw/main/hacks/MK2.Hack.Pack.v1.zip) and unzip it onto the root of your SD card. It has the game entries and build recipes, no ROMs.
+3. Build each ROM file from your own zips: follow `Assets/mk2/common/README-hacks.txt`.
+
+Each hack has its own save file. Other versions may work but have not been tried. The hacks are the work of their own authors.
+
 ## Install
 1. Download the latest zip from **Releases** and unzip it onto the root of your SD card.
 2. Build `mk2.rom` from your own MAME `mk2.zip`: follow `Assets/mk2/common/README.txt` (a small Python 3 tool is included in `rom_builder`).
