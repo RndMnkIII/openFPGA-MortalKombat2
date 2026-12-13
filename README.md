@@ -20,6 +20,7 @@ These hacks run on the v0.1.0 core as it is, with no core update needed. Each on
 <img src="images/mk2-plus-title.png" width="32%" alt="MK2 Plus title">
 <img src="images/mk2-plus-survival.png" width="32%" alt="MK2 Plus, Survival Mode">
 <img src="images/umk2-te-title.png" width="32%" alt="Ultimate MK2 Tournament Edition 5.0.053 title">
+<img src="images/mk2-challenger-fight.png" width="32%" alt="MK2 Challenger, Shang Tsung vs. Noob Saibot">
 
 1. Install the core first (see below).
 2. Download [MK2.Hack.Pack.v1.zip](https://github.com/emdavfpga-code/openFPGA-MortalKombat2/raw/main/hacks/MK2.Hack.Pack.v1.zip) and unzip it onto the root of your SD card. It has the game entries and build recipes, no ROMs.
