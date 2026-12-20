@@ -55,6 +55,25 @@
                 ]
             },
             {
+                "name": "Video Timing",
+                "id": 6,
+                "type": "list",
+                "enabled": true,
+                "address": "0x20000040",
+                "persist": true,
+                "defaultval": 0,
+                "options": [
+                    {
+                        "value": 0,
+                        "name": "Native 54.7 Hz"
+                    },
+                    {
+                        "value": 1,
+                        "name": "CRT 57.1 Hz"
+                    }
+                ]
+            },
+            {
                 "name": "Pause in Menu",
                 "id": 5,
                 "type": "check",

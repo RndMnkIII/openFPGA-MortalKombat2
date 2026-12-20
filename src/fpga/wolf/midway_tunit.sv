@@ -90,7 +90,7 @@ module midway_tunit
 	input      [24:13] prog_base,    // SDRAM byte address of the program ROM (8 KB units)
 	input             pt_en,         // (Wolf) unused
 	input      [18:0] pt_wa,
-	input             vtiming,       // (Wolf MiSTer option) unused: native timing only
+	input             vtiming,       // video timing option: 0 native frame (289 lines, 54.7 Hz), 1 shorter frame (277 lines, 57.1 Hz) for CRT TVs
 	output      [9:0] frame_native,  // the game's own frame length in lines
 
 	// inputs as the CPU reads them (active low)
@@ -221,23 +221,42 @@ end
 assign ce_pix = ce_pix_r;
 wire ce_vclk  = ce_vclk_r;
 
-// machine cycle: 6.25 MHz out of 48 MHz (acc + 6250 >= 48000 wraps)
-localparam [16:0] CYC_STEP = 17'd6250;
-localparam [16:0] CYC_THR  = 17'd48000 - CYC_STEP;
+// machine cycle: 6.25 MHz out of 48 MHz (acc + step >= 48000 wraps). With the
+// shorter CRT frame (vtiming) the step grows by 289/277 so each frame still
+// gets the cycles of the real board (same as midway_wunit.sv).
+reg  [16:0] cyc_step, cyc_thr;
 reg  [16:0] cyc_acc;
 reg         ce_cyc;
+always @(posedge clk) begin
+	cyc_step <= vtiming ? 17'd6521 : 17'd6250;   // 57.1 Hz : native
+	cyc_thr  <= 17'd48000 - cyc_step;
+end
+
+// blitter completion time: one extra count off its timer at 289/277 - 1 of
+// the clocks (16-bit fraction); 0 at native timing
+reg  [15:0] dma_frac, dma_fstep;
+reg         dma_fast;
+always @(posedge clk) begin
+	dma_fstep <= vtiming ? 16'd2839 : 16'd0;
+	{dma_fast, dma_frac} <= {1'b0, dma_frac} + {1'b0, dma_fstep};
+end
+
+// shorter frame: the 34010's CRT controller drops blank lines (tms34010.sv)
+reg   [9:0] frame_lines;
+always @(posedge clk)
+	frame_lines <= vtiming ? 10'd277 : 10'd0;
 
 always @(posedge clk) begin
 	ce_cyc <= 1'b0;
 	if (reset)
 		cyc_acc <= 17'd0;
 	else if (ph[0]) begin
-		if (cyc_acc >= CYC_THR) begin
-			cyc_acc <= cyc_acc - CYC_THR;
+		if (cyc_acc >= cyc_thr) begin
+			cyc_acc <= cyc_acc - cyc_thr;
 			ce_cyc  <= ~pause;
 		end
 		else
-			cyc_acc <= cyc_acc + CYC_STEP;
+			cyc_acc <= cyc_acc + cyc_step;
 	end
 end
 
@@ -278,7 +297,7 @@ tms34010 #(
 	.ce_cyc     (ce_cyc),
 	.ce_vclk    (ce_vclk),
 	.pause      (pause),
-	.frame_lines(10'd0),
+	.frame_lines(frame_lines),
 	.frame_native(frame_native),
 
 	.mem_addr   (mem_addr),
@@ -529,7 +548,7 @@ wunit_dma dma
 (
 	.clk         (clk),
 	.reset       (reset),
-	.fast        (1'b0),
+	.fast        (dma_fast),
 
 	.reg_wr      (dma_reg_wr),
 	.reg_idx     (wa[3:0]),

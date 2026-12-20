@@ -72,6 +72,7 @@ IA_SERVICE = IA + 0x08    # action: write 1 -> service credit (IN1 bit 6) held ~
 IA_TILT = IA + 0x0C       # action: write 1 -> slam tilt (IN1 bit 3) ~8 frames (no menu entry)
 IA_ASPECT = IA + 0x10     # [1:0] scaler slot for the end-of-line word
 IA_PAUSE = IA + 0x14      # [0] pause the board while the Pocket menu is open (default 1)
+IA_VTIMING = IA + 0x40     # [0] video timing: 0 native 54.7 Hz, 1 CRT 57.1 Hz (277-line frame)
 IA_DSWX = IA + 0x20       # 8 words 0x20..0x3C: [15:0] XOR masks;
                           # DSW = CFG_DSW ^ X0 ^ X1 ^ ... ^ X7 (all zero = MAME default)
 
@@ -230,6 +231,10 @@ def generic_vars():
          'options': [{'value': 0, 'name': 'Arcade 4:3'},
                      {'value': 1, 'name': 'Integer 4x5'},
                      {'value': 2, 'name': 'Square Pixels'}]},
+        {'name': 'Video Timing', 'id': 6, 'type': 'list', 'enabled': True,
+         'address': h(IA_VTIMING), 'persist': True, 'defaultval': 0,
+         'options': [{'value': 0, 'name': 'Native 54.7 Hz'},
+                     {'value': 1, 'name': 'CRT 57.1 Hz'}]},
         {'name': 'Pause in Menu', 'id': 5, 'type': 'check', 'enabled': True,
          'address': h(IA_PAUSE), 'persist': True, 'defaultval': 1, 'value': 1, 'value_off': 0},
     ]

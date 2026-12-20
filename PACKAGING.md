@@ -121,6 +121,7 @@ the same values (MRA ROM index 1 = `06 00 01 02 FF FF FF FF FF`).
 | 0x20000014 | 0 | Pause in Menu (check, default 1) | pause the board while the Pocket menu is open |
 | 0x20000018 | 0 | (Swap players) | no menu entry |
 | 0x2000001C | 0 | (UMK3 program copy) | meaningless on MK2, no menu entry |
+| 0x20000040 | 0 | Video Timing (list 0/1, default 0) | 0 native 289 lines, 54.7 Hz; 1 CRT: 277 lines, 57.1 Hz (CPU and blitter sped up 289/277 to keep the game speed) |
 | 0x20000020-0x2000003C | 15:0 | DIP XOR words 0-7 (lists) | DSW = 0xFC7D ^ X0 ^ ... ^ X7 |
 
 ### DIP switches (MAME midtunit.cpp INPUT_PORTS(mk2) "DSW", default 0xFC7D)

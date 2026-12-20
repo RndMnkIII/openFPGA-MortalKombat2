@@ -406,7 +406,7 @@ rom_cfg rcfg (
 wire [31:0] set_rd_data;
 wire        set_rd_hit;
 wire [15:0] set_dsw;
-wire        set_test_sw, set_swap, set_svc_sw, set_tilt_sw, set_pause_menu;
+wire        set_test_sw, set_swap, set_svc_sw, set_tilt_sw, set_pause_menu, set_vtiming;
 wire  [1:0] set_scaler_slot;          // Screen Shape -> agent 3's scaler_slot
 reg         menu_a, menu;
 always @(posedge clk_sys) begin menu_a <= osnotify_inmenu; menu <= menu_a; end
@@ -420,7 +420,7 @@ settings_regs isettings
     .soft_reset_74 ( soft_reset_74 ), .prog_alt_74 ( opt_prog_alt_74 ),   // into agent 1's rom_loader / rom_cfg
     .clk_sys ( clk_sys ), .dsw_default ( cfg_dsw ), .run_en ( ~board_pause & ~reset ),
     .dsw ( set_dsw ), .test_sw ( set_test_sw ), .swap ( set_swap ),
-    .scaler_slot ( set_scaler_slot ), .pause_in_menu ( set_pause_menu ),
+    .scaler_slot ( set_scaler_slot ), .pause_in_menu ( set_pause_menu ), .vtiming ( set_vtiming ),
     .svc_sw ( set_svc_sw ), .tilt_sw ( set_tilt_sw )
 );
 
@@ -504,7 +504,7 @@ midway_tunit board
     .ch_en ( 1'b0 ), .ch_clr ( 1'b0 ), .ch_dl ( 1'b0 ), .ch_wr ( 1'b0 ), .ch_wi ( 26'd0 ), .ch_wd ( 16'd0 ),
     .ch_ovf ( ), .ch_units ( ),
     .at_en ( 1'b0 ), .at_a0 ( cfg_at_a0 ), .at_w0 ( cfg_at_w0 ), .at_a1 ( cfg_at_a1 ), .at_w1 ( cfg_at_w1 ),
-    .vtiming ( 1'b0 ), .frame_native ( ),
+    .vtiming ( set_vtiming ), .frame_native ( ),
 
     // agent 4: midway_tunit in0/in1/in2/dsw = MAME mk2 IN0/IN1/IN2/DSW
     // (0x01600000/10/20/30). pad_map's MK layout carries MK2's IN1 (coins,
