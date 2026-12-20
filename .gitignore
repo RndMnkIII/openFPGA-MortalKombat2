@@ -9,6 +9,7 @@ src/fpga/timing_dump/
 *.rpt
 *.summary
 obj_dir/
+obj_vt/
 
 # the bitstream is built in CI, never committed
 bitstream.rbf_r

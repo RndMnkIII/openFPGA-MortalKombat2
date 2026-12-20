@@ -17,5 +17,13 @@ obj_dcs/Vsim_tunit: tb_tunit.cpp $(SRCS) $(DCS)
 		--top-module sim_tunit $(DCS) $(SRCS) tb_tunit.cpp \
 		-CFLAGS "-O2 -std=c++17" -o Vsim_tunit
 dcs: obj_dcs/Vsim_tunit
+# Video Timing option: frame length / rate / CPU cycles per frame with vtiming 0 and 1 (no ROM)
+obj_vt/Vsim_tunit: tb_vtiming.cpp $(SRCS)
+	verilator --cc --exe --build -O3 --x-assign fast --x-initial fast --noassert -j 2 --Mdir obj_vt --public-flat-rw \
+		-Wno-fatal -Wno-WIDTH -Wno-BLKSEQ -I$(W)/tms34010 \
+		--top-module sim_tunit $(SRCS) tb_vtiming.cpp \
+		-CFLAGS "-O2 -std=c++17" -o Vsim_tunit
+vtiming: obj_vt/Vsim_tunit
+	./obj_vt/Vsim_tunit
 lint:
 	verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM -I$(W)/tms34010 --top-module midway_tunit $(SRCS) 2>&1 | grep -A3 midway_tunit.sv || true

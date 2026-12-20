@@ -29,6 +29,13 @@ The board's raster is 400 × 254 visible inside 506 × 289 total, at an 8 MHz pi
 | Y/C (S-Video / composite), NTSC and PAL | Subcarrier generated from a 48 MHz clock |
 | SVGA scandoubler (about 31.6 kHz) | A plain line doubler: each line is output twice. No HQ2x. Scanlines 25 / 50 / 75 % can be set |
 
+**Video Timing** (Pocket menu, `Native 54.7 Hz` / `CRT 57.1 Hz`): as in MiSTer's option for 15 kHz TVs
+that do not hold 54.7 Hz well. `CRT 57.1 Hz` drops blank lines so the frame is 277 lines instead of 289
+(57.1 Hz, same 15.8 kHz line rate) and speeds up the 34010's machine cycle (6250 → 6521 per 48 000) and
+the blitter's completion time by 289/277, so the game gets the same CPU cycles per frame and does not run
+4.3 % fast. The sound board keeps its own clock. Takes effect within a frame; no reset needed. Checked by
+`make -C sim/tunit_board vtiming` (289 / 277 lines, 54.7 / 57.1 Hz, CPU cycles per frame equal).
+
 - The scandoubler's line memory keeps 6 bits per colour channel; the output is 8 bits (the top bits repeated).
 - The Pocket's display options act on the Pocket/Dock image only.
 - The Pocket screen can be blanked from the Analogizer configuration.

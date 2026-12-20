@@ -4,6 +4,7 @@ module sim_tunit
 (
 	input             clk,
 	input             reset,
+	input             vtiming,        // 0 native 54.7 Hz, 1 277-line frame (57.1 Hz)
 	input      [15:0] in0, in1, in2, dsw,
 
 	output     [24:1] cpu_sd_addr,
@@ -83,7 +84,7 @@ midway_tunit board
 (
 	.clk(clk), .reset(reset), .pause(1'b0),
 	.gfx_slots(64'd0), .year(12'd1993), .io_remap(1'b0), .pal_ring(1'b0), .prog_base(12'd0),
-	.pt_en(1'b0), .pt_wa(19'd0), .vtiming(1'b0), .frame_native(),
+	.pt_en(1'b0), .pt_wa(19'd0), .vtiming(vtiming), .frame_native(),
 	.in0(in0), .in1(in1), .dsw(dsw), .in2(in2),
 	.snd_wr(snd_wr), .snd_wdata(snd_wdata), .snd_rd(snd_rd), .snd_rdata(b_snd_rdata), .snd_ctrl(b_snd_ctrl), .snd_reset(snd_reset),
 	.cpu_sd_addr(cpu_sd_addr), .cpu_sd_req(cpu_sd_req), .cpu_sd_ack(cpu_sd_ack), .cpu_sd_data(cpu_sd_data),

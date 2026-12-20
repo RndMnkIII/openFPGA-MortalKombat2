@@ -234,8 +234,8 @@ end
 
 // blitter completion time: one extra count off its timer at 289/277 - 1 of
 // the clocks (16-bit fraction); 0 at native timing
-reg  [15:0] dma_frac, dma_fstep;
-reg         dma_fast;
+reg  [15:0] dma_frac = 16'd0, dma_fstep = 16'd0;
+reg         dma_fast = 1'b0;
 always @(posedge clk) begin
 	dma_fstep <= vtiming ? 16'd2839 : 16'd0;
 	{dma_fast, dma_frac} <= {1'b0, dma_frac} + {1'b0, dma_fstep};
