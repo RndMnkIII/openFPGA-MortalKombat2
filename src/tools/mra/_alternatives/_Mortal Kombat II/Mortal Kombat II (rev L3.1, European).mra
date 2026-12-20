@@ -1,0 +1,55 @@
+<misterromdescription>
+	<name>Mortal Kombat II (rev L3.1, European)</name>
+	<mratimestamp>20261204</mratimestamp>
+	<mameversion>0289</mameversion>
+	<setname>mk2r31e</setname>
+	<parent>mk2</parent>
+	<year>1993</year>
+	<manufacturer>Midway</manufacturer>
+	<category>Fighter / Versus</category>
+	<remark>2 players. Midway T-Unit; Analogue Pocket core EmDav.MK2</remark>
+	<buttons names="High Punch,Low Punch,High Kick,Low Kick,Block,Block 2,Start,Coin,Test,Pause" default="Y,B,X,A,R,L,Start,Select,-,-"/>
+	<romstruct>
+0x0000000 program ROM (1 MB, 16-bit little endian: uj12 even bytes, ug12 odd bytes)
+0x0100000 DCS sound ROMs (6 x 1 MB: MAME dcs region bytes 0, 2, 4, ...; each 512 KB chip then its RELOAD copy)
+0x0700000 graphics (MAME video region, 12 MB = 4 MB slots 0 1 2)
+0x1300000 end
+	</romstruct>
+	<rom index="1">
+		<part>06 00 01 02 FF FF FF FF FF</part>
+	</rom>
+	<rom index="0" zip="mk2r31e.zip|mk2.zip" md5="none">
+		<!-- program ROM -->
+		<interleave output="16">
+			<part crc="f64306d1" name="uj12.l31e" map="01"/>
+			<part crc="4adeae7e" name="ug12.l31e" map="10"/>
+		</interleave>
+		<!-- DCS sound ROMs: chip, then its ROM_RELOAD copy -->
+		<part crc="5f23d71d" name="l1_mortal_kombat_ii_sound_rom_u2.u2" repeat="2"/>
+		<part crc="d6d92bf9" name="l1_mortal_kombat_ii_sound_rom_u3.u3" repeat="2"/>
+		<part crc="eebc8e0f" name="l1_mortal_kombat_ii_sound_rom_u4.u4" repeat="2"/>
+		<part crc="2b0b7961" name="l1_mortal_kombat_ii_sound_rom_u5.u5" repeat="2"/>
+		<part crc="f694b27f" name="l1_mortal_kombat_ii_sound_rom_u6.u6" repeat="2"/>
+		<part crc="20387e0a" name="l1_mortal_kombat_ii_sound_rom_u7.u7" repeat="2"/>
+		<!-- graphics: ROM_LOAD32_BYTE, byte k of each 32-bit word from the k-th chip -->
+		<interleave output="32">
+			<part crc="01e73af6" name="l1_mortal_kombat_ii_game_rom_ug14.ug14" map="0001"/>
+			<part crc="d4985cbb" name="l1_mortal_kombat_ii_game_rom_uj14.uj14" map="0010"/>
+			<part crc="fec137be" name="l1_mortal_kombat_ii_game_rom_ug19.ug19" map="0100"/>
+			<part crc="2d763156" name="l1_mortal_kombat_ii_game_rom_uj19.uj19" map="1000"/>
+		</interleave>
+		<interleave output="32">
+			<part crc="8ba6ae18" name="l1_mortal_kombat_ii_game_rom_ug16.ug16" map="0001"/>
+			<part crc="39d885b4" name="l1_mortal_kombat_ii_game_rom_uj16.uj16" map="0010"/>
+			<part crc="809118c1" name="l1_mortal_kombat_ii_game_rom_ug20.ug20" map="0100"/>
+			<part crc="b96824f0" name="l1_mortal_kombat_ii_game_rom_uj20.uj20" map="1000"/>
+		</interleave>
+		<interleave output="32">
+			<part crc="937d8620" name="l1_mortal_kombat_ii_game_rom_ug17.ug17" map="0001"/>
+			<part crc="218de160" name="l1_mortal_kombat_ii_game_rom_uj17.uj17" map="0010"/>
+			<part crc="154d53b1" name="l1_mortal_kombat_ii_game_rom_ug22.ug22" map="0100"/>
+			<part crc="8891d785" name="l1_mortal_kombat_ii_game_rom_uj22.uj22" map="1000"/>
+		</interleave>
+	</rom>
+	<nvram index="2" size="16384"/>
+</misterromdescription>
