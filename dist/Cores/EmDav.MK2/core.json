@@ -3,7 +3,8 @@
         "magic": "APF_VER_1",
         "metadata": {
             "platform_ids": [
-                "mk2"
+                "mk2",
+                "analogizer"
             ],
             "shortname": "MK2",
             "description": "Mortal Kombat II (Midway T-Unit). Board RTL: Gm0rk, GPL-3.0",
@@ -22,7 +23,7 @@
             },
             "hardware": {
                 "link_port": false,
-                "cartridge_adapter": -1
+                "cartridge_adapter": 0
             }
         },
         "cores": [

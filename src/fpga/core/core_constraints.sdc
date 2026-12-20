@@ -1,6 +1,7 @@
 #
 # UMK3 / Wolf Unit fit test - core constraints
-#   general[0] = clk_sys 96 MHz, general[1] = clk_vid 8 MHz, general[2] = clk_vid_90
+#   general[0] = clk_sys 96 MHz, general[1] = clk_vid 8 MHz, general[2] = clk_vid_90,
+#   general[3] = clk_ana 48 MHz (Analogizer layer; analogizer branch)
 #   clk_sys and clk_vid share a VCO and are related; they stay in one group
 #   (video_out.sv locks its handoff to clk_vid's real phase).
 #
@@ -10,7 +11,8 @@ set_clock_groups -asynchronous \
  -group { clk_74b } \
  -group { ic|mp1|mf_pllbase_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk \
           ic|mp1|mf_pllbase_inst|altera_pll_i|general[1].gpll~PLL_OUTPUT_COUNTER|divclk \
-          ic|mp1|mf_pllbase_inst|altera_pll_i|general[2].gpll~PLL_OUTPUT_COUNTER|divclk }
+          ic|mp1|mf_pllbase_inst|altera_pll_i|general[2].gpll~PLL_OUTPUT_COUNTER|divclk \
+          ic|mp1|mf_pllbase_inst|altera_pll_i|general[3].gpll~PLL_OUTPUT_COUNTER|divclk }
 
 # from the MiSTer build: the 34010 core is written for a two-cycle internal path
 set_multicycle_path -setup -end 2 -from [get_registers {*|tms34010:cpu|*}] -to [get_registers {*|tms34010:cpu|*}]
@@ -86,3 +88,11 @@ set_input_delay -clock dram_clk -min 2.5 [get_ports {dram_dq[*]}]
 # CAS latency 3 + half a clock): setup is checked against 1.5 periods and hold
 # against 0.5 periods (no hold multicycle: a new word comes every clock).
 set_multicycle_path -setup -end 2 -from [get_clocks {dram_clk}] -to [get_clocks {ic|mp1|mf_pllbase_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk}]
+
+# ---- Analogizer (analogizer branch)
+# clk_ana (48 MHz) comes from the same VCO as clk_sys: the board's video is sampled
+# in clk_sys into ana_cap_* (core_top.sv) and taken by clk_ana on the toggle ana_tog,
+# which is stable for six clk_ana cycles before the data can change again. The paths stay
+# single-cycle checks between related clocks (10.4 ns, registers to registers).
+# The layer's own clk_74a <-> clk_ana crossings are cut in analogizer/analogizer.sdc
+# (and by the asynchronous clk_74a group above).

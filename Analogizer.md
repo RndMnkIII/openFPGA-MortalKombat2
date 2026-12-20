@@ -1,0 +1,93 @@
+# Analogizer support — Mortal Kombat II
+
+Analog video and original-controller (SNAC) support for this Pocket port through the
+[Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) adapter, by
+[RndMnkIII](https://x.com/RndMnkIII). The adapter itself (setup, revisions, configuration) is documented in the
+[Analogizer wiki](https://github.com/RndMnkIII/Analogizer/wiki).
+
+This is a change to the Pocket wrapper only. The Midway T-Unit board logic (`src/fpga/wolf/`) is untouched.
+
+**Status: not tried on hardware, and not compiled yet. It is built in GitHub Actions only (Quartus Prime Lite 21.1). The first compile decides whether it fits the Cyclone V and meets timing, and the workflow does not package a bitstream that misses timing.** The core was already large before this change; the added layer is small, but there is no fit report yet.
+
+## Before you use it
+
+- **Remove any game cartridge from the Pocket.** This build powers the cartridge port and drives it for the
+  Analogizer (`cartridge_adapter: 0`), even when `analogizer.bin` is absent.
+- Settings are read from `Assets/analogizer/common/analogizer.bin` (created with the Analogizer Toolbox / Configurator).
+  Without the file the defaults apply: RGBS output and no SNAC controller.
+- The release is a separate core, `RndMnkIII.MK2_Analogizer`, and installs next to the original one. `mk2.rom` stays in
+  `Assets/mk2/common/` and is shared by both. The CMOS save is a separate file: `Saves/mk2/RndMnkIII.MK2_Analogizer/mk2.sav`.
+
+## Video
+
+The board's raster is 400 × 254 visible inside 506 × 289 total, at an 8 MHz pixel rate:
+**about 15.8 kHz horizontal, 54.7 Hz vertical**.
+
+| Output | Notes |
+|---|---|
+| RGBS, RGsB, YPbPr | About 15.8 kHz, native timing |
+| Y/C (S-Video / composite), NTSC and PAL | Subcarrier generated from a 48 MHz clock |
+| SVGA scandoubler (about 31.6 kHz) | A plain line doubler: each line is output twice. No HQ2x. Scanlines 25 / 50 / 75 % can be set |
+
+- The scandoubler's line memory keeps 6 bits per colour channel; the output is 8 bits (the top bits repeated).
+- The Pocket's display options act on the Pocket/Dock image only.
+- The Pocket screen can be blanked from the Analogizer configuration.
+- Type 9 of the video-type setting was HQ2x in other Analogizer cores; here it behaves like the plain scandoubler.
+
+## SNAC controllers
+
+NES, SNES, DB15, PC Engine and PlayStation pads, and N64 on the N64 SNAC board: **two players at most**. A SNAC pad
+assigned to a player replaces the Pocket controls for that player: use **SNAC P1/P2 → P1/P2** for two pads, or
+**SNAC P1 → P1** for one. A third or fourth N64 pad is not read. There is no light-gun support in this core.
+
+The pads are translated to the Pocket's button layout, so the game buttons are the Pocket's:
+
+| Game | Pocket / SNES pad | N64 pad |
+|---|---|---|
+| High Punch | Y | C-Up |
+| Low Punch | B | B |
+| High Kick | X | C-Left |
+| Low Kick | A | A |
+| Block | R | R |
+| Block 2 | L | L |
+| Coin | Select | Z |
+| Start | Start | Start |
+
+A NES pad has only A and B (Low Kick, Low Punch). A PlayStation pad follows the Pocket layout of the Analogizer
+reader. The board has no analog input, so a SNAC analog stick steers as a D-pad: the N64 stick counts as a direction
+past about 40 % of its travel, and the PlayStation sticks are folded into the D-pad.
+
+## Source changes
+
+| File | Change |
+|---|---|
+| `src/fpga/analogizer/` (new) | Analogizer layer: wrapper (`analogizer_layer.sv`), openFPGA_Pocket_Analogizer RTL, N64 and PlayStation readers, the plain scandoubler `rtl/scandoubler_simple.v` (replaces the HQ2x one), `.qip`, `.sdc`, Verilator benches (`sim/`) |
+| `src/fpga/core/core_top.sv` | Cartridge port driven by the layer; video taken from `clk_sys` to a 48 MHz domain; SNAC merged into the controller words; settings read-back on the bridge; Pocket-screen blanking |
+| `src/fpga/core/mf_pllbase/mf_pllbase_0002.v` | One more PLL output: 48 MHz (`outclk_3`) for the layer. The original three outputs are unchanged |
+| `src/fpga/core/video_out.sv` | New `blank` input (the Analogizer's "blank the Pocket screen"); tied low it behaves as before |
+| `src/fpga/core/core_constraints.sdc` | The new PLL output joins the clock group of `clk_sys` / `clk_vid` |
+| `src/fpga/ap_core.qsf` | Adds `analogizer/analogizer.qip` |
+| `dist/Cores/EmDav.MK2/core.json`, `data.json`, `info.txt`; `src/tools/gen_pocket_package.py` | Platform id `analogizer`, `cartridge_adapter` 0, data slot 10 `analogizer.bin` at `0xF7000000` |
+| `.github/workflows/analogizer-*.yml`, `tools/analogizer_ci/` (new) | CI build, timing gate and packaging (below) |
+
+The layer comes from the author's other Analogizer cores (module names unchanged), with these settings for this board:
+48 MHz pixel-clock domain (six clocks per pixel), 400 pixels per line for the scandoubler, Y/C subcarrier constants for
+48 MHz, two N64 ports, no light gun.
+
+## Build and release (GitHub Actions only)
+
+Nothing is compiled locally.
+
+- **Analogizer build** (`analogizer-build.yml`, on every push to `analogizer` and on demand): Verilator benches of the
+  scandoubler, the layer and the N64 / SNAC readers; Quartus Prime Lite 21.1 in the `raetro/quartus:21.1` container
+  (`quartus_sh --flow compile ap_core` in `src/fpga`); a timing gate (every slack must be ≥ 0, from
+  `ap_core.sta.summary`; on failure the worst paths are shown and nothing is packaged); the ZIP made by
+  `tools/analogizer_ci/package_core.py` and checked with `openfpga-validator@0.7.0`. Inputs of a manual run: fitter
+  seed, container image, and *package anyway* (to try a build that misses timing on hardware; never for a release).
+  Artifacts only: the bitstream, the Quartus reports and the ZIP.
+- **Analogizer release** (`analogizer-release.yml`, on a tag like `v0.1.0-analogizer.1`): publishes a pre-release with
+  the package made from the tagged tree and the bitstream of the last successful build. It stops if the FPGA sources of
+  the tag differ from those that build compiled.
+- The package keeps the original core's version and sets `date_release` to the day the build was made. The core
+  identity (author `RndMnkIII`, shortname suffix `_Analogizer`, icon) is set only in `package_core.py`; `--keep-id`
+  makes a drop-in replacement of the original core instead.

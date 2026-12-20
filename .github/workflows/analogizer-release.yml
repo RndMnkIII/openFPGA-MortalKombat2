@@ -1,0 +1,57 @@
+# Publishes a pre-release for a tag like v0.1.0-analogizer.1: the package made by
+# tools/analogizer_ci/package_core.py from the tagged tree and the bitstream of the last
+# successful "Analogizer build". It stops if the FPGA sources of the tag differ from the ones that
+# bitstream was compiled from.
+name: Analogizer release
+
+on:
+  push:
+    tags: ['v*-analogizer.*']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Find the build of these sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r id sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/analogizer-build.yml/runs?branch=analogizer&status=success&per_page=1" -q '.workflow_runs[0] | "\(.id) \(.head_sha)"')
+          [ -n "${id:-}" ] && [ "$id" != null ] || { echo "::error::no successful Analogizer build found"; exit 1; }
+          git diff --quiet "$sha" HEAD -- src/fpga ':!src/fpga/analogizer/sim' \
+            || { echo "::error::The FPGA sources changed since build $id ($sha)"; exit 1; }
+          echo "::notice::Bitstream of build $id, commit $sha"
+          echo "RUN_ID=$id" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: bitstream
+          path: dl
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Package
+        run: python3 tools/analogizer_ci/package_core.py --rbf-r dl/bitstream.rbf_r --out "out/Mortal-Kombat-II-Analogizer-$GITHUB_REF_NAME.zip"
+      - name: Validate the package (openfpga-validator)
+        run: |
+          npx --yes openfpga-validator@0.7.0 check "out/Mortal-Kombat-II-Analogizer-$GITHUB_REF_NAME.zip"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="out/Mortal-Kombat-II-Analogizer-$GITHUB_REF_NAME.zip"
+          title="Mortal Kombat II with Analogizer ($GITHUB_REF_NAME)"
+          notes=tools/analogizer_ci/release_notes.md
+          # a release made on the web creates the tag that starts this job: fill that one in
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "$title" --notes-file "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "$title" --notes-file "$notes"
+          fi

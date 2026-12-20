@@ -37,6 +37,9 @@ Each hack has its own save file. Other versions may work but have not been tried
 ## Controls
 Y High Punch, B Low Punch, X High Kick, A Low Kick, R Block, L Block 2, Select Coin, Start Start. Core Settings has the DIP switches (Violence, Blood, Low Blows, ...), Service Menu and Service Credit.
 
+## Analogizer (branch `analogizer`)
+The `analogizer` branch adds support for the [Analogizer](https://github.com/RndMnkIII/Analogizer/wiki) adapter: analog video (RGBS, RGsB, YPbPr, Y/C and a plain SVGA scandoubler) and SNAC controllers (NES, SNES, DB15, PC Engine, PlayStation, N64; two players). It is built and packaged only by GitHub Actions and installs as a separate core, `RndMnkIII.MK2_Analogizer`. See [Analogizer.md](Analogizer.md).
+
 ## Credits
 - **Gm0rk**: the [Midway Wolf Unit MiSTer core](https://github.com/Gm0rk/Arcade-Midway-Wolf-Unit_MiSTer) whose CPU, blitter, video and DCS sound this core is derived from.
 - **EmDav**: T-Unit board, DCS 2K sound mapping, T-Unit video timing, MK2 protection, Analogue Pocket port.

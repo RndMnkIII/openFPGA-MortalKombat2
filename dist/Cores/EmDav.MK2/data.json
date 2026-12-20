@@ -34,6 +34,18 @@
                 ],
                 "size_maximum": "0x00004000",
                 "address": "0x40000000"
+            },
+            {
+                "name": "Analogizer cfg",
+                "id": 10,
+                "required": false,
+                "parameters": "0x1000000",
+                "filename": "analogizer.bin",
+                "extensions": [
+                    "bin"
+                ],
+                "address": "0xF7000000",
+                "nonvolatile": false
             }
         ]
     }

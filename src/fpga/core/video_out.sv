@@ -70,7 +70,12 @@ module video_out
 
     // scaler slot (video.json scaler_modes index, 0-7) sent in the end-of-line
     // word; any clock domain, quasi-static
-    input  wire  [2:0] scaler_slot
+    input  wire  [2:0] scaler_slot,
+
+    // Analogizer: blank the Pocket's own picture (the analog output is on); any
+    // clock domain, quasi-static. Only the pixels go black: DE, the syncs and the
+    // end-of-line word (scaler slot) are kept, so the Pocket's scaler still runs.
+    input  wire        blank
 );
 
 assign video_skip = 1'b0;
@@ -121,6 +126,7 @@ wire c_vs = vo_cap_t[2];
 wire c_hb = vo_cap_t[1];
 wire c_vb = vo_cap_t[0];
 reg  [2:0] slot_s1 = 3'd0, slot_s2 = 3'd0, slot = 3'd0;
+reg        blank_s1 = 1'b0, blank_s2 = 1'b0;
 wire hs_rise = c_hs & ~hs_p;
 wire vs_rise = c_vs & ~vs_p;
 
@@ -148,7 +154,10 @@ always @(posedge clk_vid) begin
 
     video_hs  <= hs_dl[HS_DLY - 4'd1];
     video_de  <= ~(c_hb | c_vb);
-    video_rgb <= ~(c_hb | c_vb) ? vo_cap_rgb :
+    blank_s1 <= blank;
+    blank_s2 <= blank_s1;
+
+    video_rgb <= ~(c_hb | c_vb) ? (blank_s2 ? 24'd0 : vo_cap_rgb) :
                  video_de       ? {8'd0, slot, 13'd0} :   // end-of-line word: function 0, slot in [23:13]
                                   24'd0;
 end

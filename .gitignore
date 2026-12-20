@@ -1,0 +1,15 @@
+# Quartus / Verilator build products
+src/fpga/output_files/
+src/fpga/db/
+src/fpga/incremental_db/
+src/fpga/greybox_tmp/
+src/fpga/qdb/
+src/fpga/timing_dump/
+*.qws
+*.rpt
+*.summary
+obj_dir/
+
+# the bitstream is built in CI, never committed
+bitstream.rbf_r
+bitstream.rbf

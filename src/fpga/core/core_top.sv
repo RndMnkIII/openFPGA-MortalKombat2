@@ -14,6 +14,12 @@
 //          Kode player, macros, finishers, fixed AI level, cheats, CRT tools.
 //
 //  Copyright (C) 2026 - GPL-3.0-or-later (Wolf Unit RTL by Gm0rk)
+//
+//  ANALOGIZER (branch `analogizer`, see Analogizer.md): the cartridge port is
+//  driven by analogizer_layer (analog video and SNAC controllers) and the
+//  game's controls are the Pocket's with the SNAC pads mixed in. The layer runs
+//  on a 48 MHz clock of the core PLL (clk_ana); the board's video is handed to
+//  it from clk_sys at the end of this file. Nothing else of the core changes.
 //============================================================================
 
 `default_nettype none
@@ -240,13 +246,7 @@ input   wire    [15:0]  cont4_trig
 assign port_ir_tx = 0;
 assign port_ir_rx_disable = 1;
 assign bridge_endian_little = 0;
-assign cart_tran_bank3 = 8'hzz;  assign cart_tran_bank3_dir = 1'b0;
-assign cart_tran_bank2 = 8'hzz;  assign cart_tran_bank2_dir = 1'b0;
-assign cart_tran_bank1 = 8'hzz;  assign cart_tran_bank1_dir = 1'b0;
-assign cart_tran_bank0 = 4'hf;   assign cart_tran_bank0_dir = 1'b1;
-assign cart_tran_pin30 = 1'b0;   assign cart_tran_pin30_dir = 1'bz;
-assign cart_pin30_pwroff_reset = 1'b0;
-assign cart_tran_pin31 = 1'bz;   assign cart_tran_pin31_dir = 1'b0;
+// the cartridge port (cart_tran_*, cart_pin30_pwroff_reset) belongs to u_analogizer below
 assign port_tran_so = 1'bz;  assign port_tran_so_dir = 1'b0;
 assign port_tran_si = 1'bz;  assign port_tran_si_dir = 1'b0;
 assign port_tran_sck = 1'bz; assign port_tran_sck_dir = 1'b0;
@@ -261,6 +261,7 @@ assign dbg_tx = 1'bZ; assign user1 = 1'bZ; assign aux_scl = 1'bZ; assign vpll_fe
 wire clk_sys;          // 96 MHz board clock
 wire clk_vid;          // 8 MHz pixel clock (same VCO as clk_sys)
 wire clk_vid_90;       // 8 MHz, 90 degrees
+wire clk_ana;          // 48 MHz, the Analogizer layer's clock (same VCO as clk_sys)
 wire pll_core_locked;
 wire pll_core_locked_s;
 synch_3 s01(pll_core_locked, pll_core_locked_s, clk_74a);
@@ -271,10 +272,16 @@ mf_pllbase mp1 (
     .outclk_0 ( clk_sys ),
     .outclk_1 ( clk_vid ),
     .outclk_2 ( clk_vid_90 ),
-    .outclk_3 ( ),
+    .outclk_3 ( clk_ana ),
     .outclk_4 ( ),
     .locked   ( pll_core_locked )
 );
+
+// Analogizer layer (u_analogizer, at the end of this file)
+wire        ana_bridge_hit;                      // bridge read in the Analogizer window (0xF7......)
+wire [31:0] ana_bridge_rd_data;
+wire [31:0] cont1_key_mix, cont2_key_mix;        // Pocket pads with the SNAC pads mixed in (clk_74a)
+wire        ana_pocket_blank;                    // clk_ana, quasi-static: blank the Pocket's screen
 
 // ---------------------------------------------------------------- APF host/target commands
 wire        reset_n;
@@ -423,7 +430,7 @@ wire [15:0] pad_in0_n, pad_in1_n, pad_in2_n;
 pad_map ipads
 (
     .clk ( clk_sys ),
-    .cont1_key ( cont1_key ), .cont2_key ( cont2_key ), .cont3_key ( cont3_key ), .cont4_key ( cont4_key ),
+    .cont1_key ( cont1_key_mix ), .cont2_key ( cont2_key_mix ), .cont3_key ( cont3_key ), .cont4_key ( cont4_key ),
     .layout ( cfg_layout ), .swap ( set_swap ),
     .test_sw ( set_test_sw ), .svc_sw ( set_svc_sw ), .tilt_sw ( set_tilt_sw ),
     .in0_n ( pad_in0_n ), .in1_n ( pad_in1_n ), .in2_n ( pad_in2_n )
@@ -458,6 +465,8 @@ always @(posedge clk_74a) begin
                     | (set_rd_hit  ? set_rd_data  : 32'h0)
                     | (cfg_bridge_rd_hit ? cfg_bridge_rd_data : 32'h0)
                     | (cmd_rd_hit  ? cmd_bridge_rd_data : 32'h0);
+    // the Analogizer settings (0xF7......, analogizer.bin) are read back from the layer
+    if (ana_bridge_hit) bridge_rd_data <= ana_bridge_rd_data;
 end
 // ==== end agent 4 ====
 
@@ -612,7 +621,8 @@ video_out vout
     .vid_hs ( vid_hs ), .vid_vs ( vid_vs ), .vid_hb ( vid_hb ), .vid_vb ( vid_vb ),
     .video_rgb ( video_rgb ), .video_de ( video_de ), .video_hs ( video_hs ), .video_vs ( video_vs ),
     .video_skip ( video_skip ),
-    .scaler_slot ( scaler_slot )
+    .scaler_slot ( scaler_slot ),
+    .blank ( ana_pocket_blank )
 );
 assign video_rgb_clock    = clk_vid;
 assign video_rgb_clock_90 = clk_vid_90;
@@ -625,6 +635,99 @@ audio_out aout
     .audio_mclk ( audio_mclk ), .audio_lrck ( audio_lrck ), .audio_dac ( audio_dac )
 );
 // ==== end VIDEO + AUDIO OUTPUT (agent 3) ====
+
+// ============================================================== ANALOGIZER
+//
+// The Analogizer adapter in the cartridge port: analog video (RGBS, RGsB,
+// YPbPr, Y/C and a plain 31 kHz scandoubler, no HQ2x) and SNAC controllers
+// (DB15, NES, SNES, PC Engine, PlayStation, N64), set from analogizer.bin
+// (data slot 10 at 0xF7000000, made with Analogizer Toolbox). See Analogizer.md.
+//
+// VIDEO. The layer takes the board's own raster, 400 x 254 visible in 506 x 289
+// (8 MHz pixel, 15.8 kHz, 54.7 Hz), with a pixel enable, in its own clock domain
+// (clk_ana, 48 MHz: six clocks per pixel). The board changes its video outputs
+// on ce_pix, one clk_sys cycle in twelve; the pixel is sampled three clk_sys
+// cycles after that strobe, when the outputs have settled, and handed over with
+// a toggle (clk_sys and clk_ana come from the same VCO, so the toggle only needs
+// a plain register chain): the layer sees one ana_ce pulse per pixel with the
+// pixel's colour, syncs and blanks in the same cycle, as it wants them. The
+// picture is the board's own (what the Pocket's screen shows too), so an open
+// Pocket menu pauses the game and the analog output holds the last frame.
+reg  [2:0]  ana_cd      = 3'b000;
+reg         ana_tog     = 1'b0;
+reg  [23:0] ana_cap_rgb = 24'd0;
+reg  [3:0]  ana_cap_t   = 4'b0011;                 // {hs, vs, hb, vb}
+always @(posedge clk_sys) begin
+    ana_cd <= {ana_cd[1:0], ce_pix};
+    if (ana_cd[2]) begin
+        ana_cap_rgb <= {vid_r, vid_g, vid_b};
+        ana_cap_t   <= {vid_hs, vid_vs, vid_hb, vid_vb};
+        ana_tog     <= ~ana_tog;
+    end
+end
+
+reg  [2:0]  ana_tog_s = 3'b000;
+reg         ana_ce    = 1'b0;
+reg         ana_hs    = 1'b0, ana_vs = 1'b0, ana_hb = 1'b1, ana_vb = 1'b1;
+reg  [23:0] ana_rgb   = 24'd0;
+always @(posedge clk_ana) begin
+    ana_tog_s <= {ana_tog_s[1:0], ana_tog};
+    ana_ce    <= 1'b0;
+    if (ana_tog_s[2] ^ ana_tog_s[1]) begin
+        ana_ce  <= 1'b1;
+        ana_rgb <= ana_cap_rgb;
+        {ana_hs, ana_vs, ana_hb, ana_vb} <= ana_cap_t;
+    end
+end
+
+// CONTROLS. SNAC pads replace the Pocket pad of the player they are assigned to
+// (analogizer_layer, clk_74a), up to two players: the board's two joysticks. SNAC
+// sticks steer through the D-pad bits (the board reads no analog axis), so
+// stick_analog is 0. No N64 pad 3 or 4, and no light gun: the gun inputs are
+// tied off and the link port stays unused.
+wire [31:0] cont1_joy_mix, cont2_joy_mix;          // not used by the board
+analogizer_layer #(
+    .MASTER_CLK_FREQ  ( 48_000_000 ),                 // clk_ana
+    .LINE_LENGTH      ( 400 ),                        // visible dots per line
+    .NTSC_PHASE_INC   ( 40'd81994830196 ),            // 3.579545 MHz * 2^40 / 48 MHz
+    .PAL_PHASE_INC    ( 40'd101558653516 ),           // 4.433619 MHz * 2^40 / 48 MHz
+    .COLORBURST_RANGE ( {7'd40, 10'd200, 10'd240} ),  // 0.83 us after hsync; 3.3 us NTSC, 4.2 us PAL
+    .CONFIG_SLOT_ID   ( 16'd10 ),
+    .CONFIG_ADDR      ( 8'hF7 ),
+    .N64_PADS         ( 2 )
+) u_analogizer (
+    .clk_74a ( clk_74a ), .reset_n ( reset_n ), .pll_locked ( pll_core_locked ),
+    .bridge_endian_little ( bridge_endian_little ), .bridge_addr ( bridge_addr ),
+    .bridge_rd ( bridge_rd ), .bridge_wr ( bridge_wr ), .bridge_wr_data ( bridge_wr_data ),
+    .bridge_rd_hit ( ana_bridge_hit ), .bridge_rd_data ( ana_bridge_rd_data ),
+    // core_bridge_cmd answers every data slot request itself: the router is not used
+    .slot_req ( 1'b0 ), .slot_id ( 16'd0 ), .core_slot_req (), .core_slot_ack ( 1'b1 ), .core_slot_ok ( 1'b1 ),
+    .slot_ack (), .slot_ok (),
+
+    .cont1_key_in ( cont1_key ), .cont2_key_in ( cont2_key ),
+    .cont1_key_out ( cont1_key_mix ), .cont2_key_out ( cont2_key_mix ),
+    .cont1_joy_in ( cont1_joy ), .cont2_joy_in ( cont2_joy ),
+    .cont1_joy_out ( cont1_joy_mix ), .cont2_joy_out ( cont2_joy_mix ),
+    .stick_analog ( 1'b0 ), .snac_p3_key (), .snac_p4_key (),
+
+    .clk_vid ( clk_ana ), .ce_pix ( ana_ce ),
+    .r ( ana_rgb[23:16] ), .g ( ana_rgb[15:8] ), .b ( ana_rgb[7:0] ),
+    .hs ( ana_hs ), .vs ( ana_vs ), .hblank ( ana_hb ), .vblank ( ana_vb ),
+    .pocket_blank_screen ( ana_pocket_blank ),
+
+    .gun_game ( 1'b0 ), .gun_cal_btn ( 1'b0 ), .gun_adj_btn ( 5'd0 ),
+    .gun_active (), .gun_aim_x (), .gun_aim_y (), .gun_fire (), .gun_bomb (), .gun_coin (),
+    .gun_two (), .gun_aim2_x (), .gun_aim2_y (), .gun_fire2 (), .gun_bomb2 (),
+    .gun_sync_low (),
+
+    .cart_tran_bank2 ( cart_tran_bank2 ), .cart_tran_bank2_dir ( cart_tran_bank2_dir ),
+    .cart_tran_bank3 ( cart_tran_bank3 ), .cart_tran_bank3_dir ( cart_tran_bank3_dir ),
+    .cart_tran_bank1 ( cart_tran_bank1 ), .cart_tran_bank1_dir ( cart_tran_bank1_dir ),
+    .cart_tran_bank0 ( cart_tran_bank0 ), .cart_tran_bank0_dir ( cart_tran_bank0_dir ),
+    .cart_tran_pin30 ( cart_tran_pin30 ), .cart_tran_pin30_dir ( cart_tran_pin30_dir ),
+    .cart_pin30_pwroff_reset ( cart_pin30_pwroff_reset ),
+    .cart_tran_pin31 ( cart_tran_pin31 ), .cart_tran_pin31_dir ( cart_tran_pin31_dir )
+);
 
 endmodule
 `default_nettype wire

@@ -45,6 +45,7 @@ URL = 'https://github.com/Gm0rk/Arcade-Midway-Wolf-Unit_MiSTer'   # TODO: the Po
 # Data slots (data.json). The slot POSITION decides the size-table entry the
 # core must write for the save (KB-001/KB-255): position 2 -> datatable word 5.
 SLOT_GAME, SLOT_ROM, SLOT_NV = 0, 1, 2
+SLOT_ANALOGIZER = 10          # analogizer branch: analogizer.bin at 0xF7000000
 ROM_ADDR = 0x00000000
 ROM_MAX = 0x01F80000      # SDRAM top 512 KB (0x1F80000-) is the board's main RAM; mk2.rom is 0x1300000
 NV_ADDR = 0x40000000
@@ -145,7 +146,7 @@ def core_json():
     return {'core': {
         'magic': 'APF_VER_1',
         'metadata': {
-            'platform_ids': [PLATFORM],
+            'platform_ids': [PLATFORM, 'analogizer'],   # analogizer branch: the Analogizer adapter is used
             'shortname': CORE,
             'description': 'Mortal Kombat II (Midway T-Unit). Board RTL: Gm0rk, GPL-3.0',
             'author': AUTHOR,
@@ -158,7 +159,7 @@ def core_json():
             'version_required': '1.1',
             'sleep_supported': False,
             'dock': {'supported': True, 'analog_output': False},
-            'hardware': {'link_port': False, 'cartridge_adapter': -1},
+            'hardware': {'link_port': False, 'cartridge_adapter': 0},   # analogizer branch: the cartridge port is the adapter's
         },
         'cores': [{'name': 'default', 'id': 0, 'filename': 'bitstream.rbf_r'}],
     }}
@@ -180,6 +181,11 @@ def data_json():
             'name': 'CMOS', 'id': SLOT_NV, 'required': False, 'nonvolatile': True,
             'parameters': '0x22',           # core-specific, init with 0xFF when missing
             'extensions': ['sav'], 'size_maximum': h(NV_SIZE), 'address': h(NV_ADDR),
+        },
+        {   # analogizer branch: settings of the Analogizer adapter (Analogizer Toolbox), read by analogizer_layer
+            'name': 'Analogizer cfg', 'id': SLOT_ANALOGIZER, 'required': False,
+            'parameters': '0x1000000', 'filename': 'analogizer.bin',
+            'extensions': ['bin'], 'address': '0xF7000000', 'nonvolatile': False,
         },
     ]}}
 
@@ -285,6 +291,12 @@ Select Coin, Start Start.
 Settings: Core Settings has the DIP switches
 (Violence, Blood, Low Blows, ...), Service Menu
 and Service Credit.
+
+Analogizer build (branch analogizer): analog video
+(RGBS, RGsB, YPbPr, Y/C and a plain 31 kHz scandoubler)
+and SNAC controllers (NES, SNES, DB15, PC Engine,
+PlayStation, N64) for the two players, set from
+analogizer.bin (Analogizer Toolbox). See Analogizer.md.
 """ % (VERSION, DATE, URL)
 
 README_ROMS = """How to make mk2.rom for the Mortal Kombat II core

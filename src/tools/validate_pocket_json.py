@@ -421,6 +421,8 @@ def main():
             err('info.txt', 'more than 32 lines')
 
         for plat in info['platforms']:
+            if plat == 'analogizer':
+                continue   # analogizer branch: shared platform id of the Analogizer adapter, no own Platforms/ entry
             pj = os.path.join(ROOT, 'Platforms', plat + '.json')
             f, p = load(pj, 'platform', magic=False) if os.path.exists(pj) else (plat, None)
             if p is None:

@@ -20,3 +20,9 @@ Select Coin, Start Start.
 Settings: Core Settings has the DIP switches
 (Violence, Blood, Low Blows, ...), Service Menu
 and Service Credit.
+
+Analogizer build (branch analogizer): analog video
+(RGBS, RGsB, YPbPr, Y/C and a plain 31 kHz scandoubler)
+and SNAC controllers (NES, SNES, DB15, PC Engine,
+PlayStation, N64) for the two players, set from
+analogizer.bin (Analogizer Toolbox). See Analogizer.md.

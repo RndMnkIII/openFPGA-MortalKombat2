@@ -751,6 +751,10 @@ set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to bridge_spimiso
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to bridge_spimosi
 # ---- Wolf Unit (Gm0rk, GPL-3.0) game hardware for the UMK3 fit test
 set_global_assignment -name QIP_FILE wolf/wolf.qip
+# ---- Analogizer (analogizer branch): cartridge-port video DAC + SNAC controllers.
+# The layer and the openFPGA_Pocket_Analogizer RTL by RndMnkIII, with the plain scandoubler
+# (no HQ2x). The file list and its clock-domain-crossing constraints are in analogizer/analogizer.qip.
+set_global_assignment -name QIP_FILE analogizer/analogizer.qip
 set_global_assignment -name SEARCH_PATH wolf/tms34010
 # fitter settings carried over from the MiSTer build
 set_global_assignment -name ALLOW_POWER_UP_DONT_CARE ON
