@@ -16,6 +16,8 @@ Put `analogizer.bin` (from the Analogizer Toolbox) in `Assets/analogizer/common/
 
 ## Status
 
-Pre-release. It is built and checked for timing in GitHub Actions only; it has not been tried on hardware.
+Pre-release. It is built in GitHub Actions only (Quartus Prime Lite 21.1); it has not been tried on hardware.
+
+**Timing is not fully met.** This bitstream was packaged with the timing gate overridden: the slow 85 C setup analysis has a worst slack of -0.044 ns, in the sound DSP's own paths (`adsp2105`), not in the Analogizer layer. The fast corner and hold timing pass. Logic use is 86 % of the device's ALMs. If you see sound glitches or random crashes, report them.
 
 Source code: this tag (GPL-3.0).
