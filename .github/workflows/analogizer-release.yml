@@ -7,6 +7,11 @@ name: Analogizer release
 on:
   push:
     tags: ['v*-analogizer.*']
+  workflow_dispatch:                # for a tag that already exists (e.g. one whose commit said [skip ci])
+    inputs:
+      tag:
+        description: "Existing tag to release, like v0.1.0-analogizer.1"
+        required: true
 
 permissions:
   contents: write
@@ -16,10 +21,13 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
       - name: Find the build of these sources
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,21 +45,21 @@ jobs:
           run-id: ${{ env.RUN_ID }}
           github-token: ${{ github.token }}
       - name: Package
-        run: python3 tools/analogizer_ci/package_core.py --rbf-r dl/bitstream.rbf_r --out "out/Mortal-Kombat-II-Analogizer-$GITHUB_REF_NAME.zip"
+        run: python3 tools/analogizer_ci/package_core.py --rbf-r dl/bitstream.rbf_r --out "out/Mortal-Kombat-II-Analogizer-$TAG.zip"
       - name: Validate the package (openfpga-validator)
         run: |
-          npx --yes openfpga-validator@0.7.0 check "out/Mortal-Kombat-II-Analogizer-$GITHUB_REF_NAME.zip"
+          npx --yes openfpga-validator@0.7.0 check "out/Mortal-Kombat-II-Analogizer-$TAG.zip"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          zip="out/Mortal-Kombat-II-Analogizer-$GITHUB_REF_NAME.zip"
-          title="Mortal Kombat II with Analogizer ($GITHUB_REF_NAME)"
+          zip="out/Mortal-Kombat-II-Analogizer-$TAG.zip"
+          title="Mortal Kombat II with Analogizer ($TAG)"
           notes=tools/analogizer_ci/release_notes.md
           # a release made on the web creates the tag that starts this job: fill that one in
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease --title "$title" --notes-file "$notes"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --title "$title" --notes-file "$notes"
           else
-            gh release create "$GITHUB_REF_NAME" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "$title" --notes-file "$notes"
+            gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "$title" --notes-file "$notes"
           fi
