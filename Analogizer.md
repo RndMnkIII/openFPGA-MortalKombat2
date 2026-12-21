@@ -36,6 +36,19 @@ the blitter's completion time by 289/277, so the game gets the same CPU cycles p
 4.3 % fast. The sound board keeps its own clock. Takes effect within a frame; no reset needed. Checked by
 `make -C sim/tunit_board vtiming` (289 / 277 lines, 54.7 / 57.1 Hz, CPU cycles per frame equal).
 
+**YPbPr 480p and 480i** (video types `0xA` and `0xB` of `analogizer.bin`; the Analogizer Toolbox needs the two
+entries). Analogizer does not retime the core's video, so these are not broadcast-exact: the line and frame
+rate stay the core's.
+
+| Type | Picture | Sync |
+|---|---|---|
+| `0xA` YPbPr 480p | the line doubler's 31 kHz picture | composite sync with 2.3 us horizontal pulses and a line-rate notch in the vertical sync |
+| `0xB` YPbPr 480i | the core's 15.8 kHz picture, one frame per field | RS-170A vertical sequence (6 equalizing, 6 serrated broad, 6 equalizing pulses) and a half line of offset every other frame |
+
+`0xB` makes two fields from the frames: successive vertical syncs are N + 0.5 and N - 0.5 lines apart. The
+nine-line sequence starts at the core's own vertical sync and must fit inside its vertical blanking.
+Bi-level sync on Y (sync on green). `make`-free bench: `sh src/fpga/analogizer/sim/csync_hd/run.sh`.
+
 - The scandoubler's line memory keeps 6 bits per colour channel; the output is 8 bits (the top bits repeated).
 - The Pocket's display options act on the Pocket/Dock image only.
 - The Pocket screen can be blanked from the Analogizer configuration.

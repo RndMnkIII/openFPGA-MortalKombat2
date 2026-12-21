@@ -393,7 +393,7 @@ end
 				VsyncOut = ANALOGIZER_CSYNC; //to DAC SYNC pin, SWITCH SOG ON
 				BLANKnOut = ANALOGIZER_DE;
 			end
-			4'h2: begin //YPbPr
+			4'h2, 4'hA, 4'hB: begin //YPbPr 15 kHz (2), 480p (A), 480i (B)
 				Rout = PrOut[7:2];
 				Gout = Yout[7:2];
 				Bout = PbOut[7:2];
@@ -420,14 +420,23 @@ end
 		endcase
 	end
 
+	// YPbPr 480p (type A): the line doubler's picture with a 480p composite sync.
+	// YPbPr 480i (type B): the core's 15 kHz picture with an interlaced 525-line sync sequence
+	// (equalizing and serrated pulses, a half line of offset every other frame).
+	wire hd_480p = (analogizer_video_type == 4'hA);
+	wire hd_480i = (analogizer_video_type == 4'hB);
+	wire cs_480p, cs_480i;
+	csync_prog #(.CLK_HZ(MASTER_CLK_FREQ)) csync_480p_gen (.clk(i_clk), .hs(Hsync_Sd), .vs(Vsync_Sd), .csync(cs_480p));
+	csync_525i #(.CLK_HZ(MASTER_CLK_FREQ)) csync_480i_gen (.clk(i_clk), .hs(HS), .vs(VS), .csync(cs_480i), .odd_frame());
+
 	wire YPbPr_sync, YPbPr_blank;
 	vga_out ybpr_video
 	(
 		.clk(video_clk),
 		.ypbpr_en(1'b1),
-		.csync(ANALOGIZER_CSYNC),
-		.de(ANALOGIZER_DE),
-		.din({R_fix[7:0],G_fix[7:0],B_fix[7:0]}), //24 bits input
+		.csync(hd_480p ? cs_480p : hd_480i ? cs_480i : ANALOGIZER_CSYNC),
+		.de(hd_480p ? BLANKn_SD : ANALOGIZER_DE),
+		.din(hd_480p ? {R_Sd[7:0],G_Sd[7:0],B_Sd[7:0]} : {R_fix[7:0],G_fix[7:0],B_fix[7:0]}), //24 bits input
 		.dout({PrOut,Yout,PbOut}), //24 bits output
 		.csync_o(YPbPr_sync),
 		.de_o(YPbPr_blank)

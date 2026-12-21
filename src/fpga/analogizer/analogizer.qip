@@ -10,6 +10,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) r
 set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) rtl/vga_out_sw.v]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) rtl/yc_out_legacy.sv]
 set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) rtl/scandoubler_simple.v]
+set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) rtl/csync_hd.v]
 set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) rtl/scanlines_analogizer.v]
 set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) rtl/clock_divider_fract.v]
 set_global_assignment -name VERILOG_FILE       [file join $::quartus(qip_path) rtl/serlatch_gc.v]

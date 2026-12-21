@@ -6,7 +6,7 @@ name: Analogizer build
 
 on:
   push:
-    branches: [analogizer, analogizer-crt]
+    branches: [analogizer, analogizer-crt, analogizer-hd]
     paths-ignore: ['**.md']
   workflow_dispatch:
     inputs:
@@ -42,6 +42,7 @@ jobs:
       - run: sh src/fpga/analogizer/sim/n64/run.sh
       - run: sh src/fpga/analogizer/sim/n64/run_snac.sh
       - run: make -C sim/tunit_board vtiming
+      - run: sh src/fpga/analogizer/sim/csync_hd/run.sh
 
   build:
     name: Quartus compile
