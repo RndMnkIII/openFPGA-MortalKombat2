@@ -42,13 +42,13 @@ module csync_prog #(
     output wire csync      // low during sync
 );
 
-localparam integer W_H = (CLK_HZ / 1000) * 23 / 10000;     // 2.3 us
+localparam [15:0] W_H = (CLK_HZ / 1000) * 23 / 10000;     // 2.3 us
 
 reg        hs_d = 1'b0;
 reg [15:0] pw = 16'd0;
 always @(posedge clk) begin
     hs_d <= hs;
-    if (hs & ~hs_d) pw <= W_H[15:0];
+    if (hs & ~hs_d) pw <= W_H;
     else if (pw != 16'd0) pw <= pw - 16'd1;
 end
 
@@ -64,12 +64,14 @@ module csync_525i #(
     input  wire clk,
     input  wire hs,        // active high, the core's line rate (about 15.7 kHz)
     input  wire vs,        // active high
-    output reg  csync = 1'b1,   // low during sync
+    output reg  csync,          // low during sync
     output wire odd_frame       // debug: the frame whose sequence starts half a line late
 );
 
-localparam integer W_H  = (CLK_HZ / 1000) * 47 / 10000;    // 4.7 us horizontal sync / serration
-localparam integer W_EQ = (CLK_HZ / 1000) * 23 / 10000;    // 2.3 us equalizing pulse
+localparam [15:0] W_H  = (CLK_HZ / 1000) * 47 / 10000;    // 4.7 us horizontal sync / serration
+localparam [15:0] W_EQ = (CLK_HZ / 1000) * 23 / 10000;    // 2.3 us equalizing pulse
+
+initial csync = 1'b1;
 
 reg hs_d = 1'b0, vs_d = 1'b0;
 wire hs_rise = hs & ~hs_d;
@@ -88,7 +90,7 @@ reg [15:0] pw = 16'd0;
 
 assign odd_frame = odd;
 
-wire [15:0] w_broad = (thalf > W_H[15:0]) ? (thalf - W_H[15:0]) : 16'd1;
+wire [15:0] w_broad = (thalf > W_H) ? (thalf - W_H) : 16'd1;
 
 always @(posedge clk) begin
     hs_d <= hs;
@@ -120,7 +122,7 @@ always @(posedge clk) begin
     if (tick0 | tick1) begin
         if (active) begin
             // inside the sequence: every half line is one slot
-            pw <= (slot < 5'd6 || slot >= 5'd12) ? W_EQ[15:0] : w_broad;
+            pw <= (slot < 5'd6 || slot >= 5'd12) ? W_EQ : w_broad;
             if (slot == 5'd17) active <= 1'b0;
             slot <= slot + 5'd1;
         end
@@ -128,10 +130,10 @@ always @(posedge clk) begin
             armed  <= 1'b0;
             active <= 1'b1;
             slot   <= 5'd1;
-            pw     <= W_EQ[15:0];          // slot 0 is an equalizing pulse
+            pw     <= W_EQ;          // slot 0 is an equalizing pulse
         end
         else if (tick0) begin
-            pw <= W_H[15:0];               // ordinary horizontal sync
+            pw <= W_H;               // ordinary horizontal sync
         end
     end
 
