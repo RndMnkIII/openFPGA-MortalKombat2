@@ -32,10 +32,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r id sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/analogizer-build.yml/runs?branch=analogizer&status=success&per_page=1" -q '.workflow_runs[0] | "\(.id) \(.head_sha)"')
-          [ -n "${id:-}" ] && [ "$id" != null ] || { echo "::error::no successful Analogizer build found"; exit 1; }
-          git diff --quiet "$sha" HEAD -- src/fpga ':!src/fpga/analogizer/sim' \
-            || { echo "::error::The FPGA sources changed since build $id ($sha)"; exit 1; }
+          # newest successful build (any branch) compiled from the same FPGA sources as this tag
+          id=""
+          while read -r rid rsha; do
+            if git cat-file -e "$rsha^{commit}" 2>/dev/null && git diff --quiet "$rsha" HEAD -- src/fpga ':!src/fpga/analogizer/sim'; then
+              id=$rid; sha=$rsha; break
+            fi
+          done < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/analogizer-build.yml/runs?status=success&per_page=30" -q '.workflow_runs[] | "\(.id) \(.head_sha)"')
+          [ -n "$id" ] || { echo "::error::no successful Analogizer build was compiled from the FPGA sources of this tag"; exit 1; }
           echo "::notice::Bitstream of build $id, commit $sha"
           echo "RUN_ID=$id" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4

@@ -3,9 +3,10 @@ Unofficial **Analogizer** build of EmDav's Mortal Kombat II core for Analogue Po
 ## What it adds
 
 - Analog video on the Analogizer adapter at the board's native 15.8 kHz: RGBS, RGsB, YPbPr and Y/C, plus a plain SVGA scandoubler (no HQ2x).
+- **Video Timing** option in the Pocket menu: `Native 54.7 Hz` (the game's own 289-line frame) or `CRT 57.1 Hz` (277-line frame, as MiSTer's option for 15 kHz TVs; CPU and blitter are sped up to match so the game keeps its speed).
 - SNAC controllers: NES, SNES, DB15, PC Engine, PlayStation and N64, for two players.
 
-Full guide: [Analogizer.md](https://github.com/RndMnkIII/openFPGA-MortalKombat2/blob/analogizer/Analogizer.md)
+Full guide: [Analogizer.md](https://github.com/RndMnkIII/openFPGA-MortalKombat2/blob/analogizer-crt/Analogizer.md)
 
 ## Install
 
@@ -18,6 +19,6 @@ Put `analogizer.bin` (from the Analogizer Toolbox) in `Assets/analogizer/common/
 
 Pre-release. It is built in GitHub Actions only (Quartus Prime Lite 21.1); it has not been tried on hardware.
 
-**Timing is not fully met.** This bitstream was packaged with the timing gate overridden: the slow 85 C setup analysis has a worst slack of -0.044 ns, in the sound DSP's own paths (`adsp2105`), not in the Analogizer layer. The fast corner and hold timing pass. Logic use is 86 % of the device's ALMs. If you see sound glitches or random crashes, report them.
+Timing is met in every corner (worst setup slack +0.259 ns). Logic use is about 86 % of the device's ALMs.
 
 Source code: this tag (GPL-3.0).
