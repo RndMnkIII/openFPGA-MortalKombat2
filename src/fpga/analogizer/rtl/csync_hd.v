@@ -142,4 +142,29 @@ end
 
 endmodule
 
+// sync_norm: delivers a sync input as an active high pulse whatever its polarity (the level
+// that lasts longer is the idle one). Same algorithm as the layer's sync_fix.
+module sync_norm (
+    input  wire clk,
+    input  wire sync_in,
+    output wire sync_out
+);
+
+reg pol = 1'b0;
+assign sync_out = sync_in ^ pol;
+
+reg        s1 = 1'b0, s2 = 1'b0;
+reg [31:0] cnt = 32'd0;
+always @(posedge clk) begin
+    s1 <= sync_in;
+    s2 <= s1;
+    cnt <= s2 ? (cnt - 32'd1) : (cnt + 32'd1);
+    if (~s2 & s1) begin
+        cnt <= 32'd0;
+        pol <= cnt[31];
+    end
+end
+
+endmodule
+
 `default_nettype wire
