@@ -15,7 +15,7 @@ ROMs are not included. Build mk2.rom from your
 own MAME mk2 set; see Assets/mk2/common/README.txt.
 
 Controls: Y High Punch, B Low Punch,
-X High Kick, A Low Kick, R Block, L Block 2,
+X High Kick, A Low Kick, R or L Block,
 Select Coin, Start Start.
 Settings: Core Settings has the DIP switches
 (Violence, Blood, Low Blows, ...), Service Menu

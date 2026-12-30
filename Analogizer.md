@@ -54,22 +54,27 @@ Bi-level sync on Y (sync on green). `make`-free bench: `sh src/fpga/analogizer/s
 - The Pocket screen can be blanked from the Analogizer configuration.
 - Type 9 of the video-type setting was HQ2x in other Analogizer cores; here it behaves like the plain scandoubler.
 
+## Picture position
+
+**Analog H Position** (-14 to +16 pixels, + = right) and **Analog V Position** (-8 to +24 lines, + = down) in the
+Pocket menu move the picture of the analog output only, and are saved. The syncs are moved; what a moved sync
+overlaps is cropped: moving right past +6 cuts the right edge, and moving down past about 10 lines cuts the bottom
+lines (sooner with `CRT 57.1 Hz`, which has little room below the picture).
+
 ## SNAC controllers
 
 NES, SNES, DB15, PC Engine and PlayStation pads, and N64 on the N64 SNAC board: **two players at most**. A SNAC pad
 assigned to a player replaces the Pocket controls for that player: use **SNAC P1/P2 → P1/P2** for two pads, or
-**SNAC P1 → P1** for one. A third or fourth N64 pad is not read. There is no light-gun support in this core.
-
-The pads are translated to the Pocket's button layout, so the game buttons are the Pocket's:
+**SNAC P1 → P1** for one. The Configurator's **SNAC P1-P4 → P1-P4** works as **P1/P2 → P1/P2**; **P1/P2 → P3/P4** gives no SNAC
+controls in this two-player game. A third or fourth N64 pad is not read. There is no light-gun support in this core.
 
 | Game | Pocket / SNES pad | N64 pad |
 |---|---|---|
-| High Punch | Y | C-Up |
-| Low Punch | B | B |
-| High Kick | X | C-Left |
-| Low Kick | A | A |
-| Block | R | R |
-| Block 2 | L | L |
+| High Punch | Y | B |
+| Low Punch | B | A |
+| High Kick | X | C-Up |
+| Low Kick | A | C-Right |
+| Block | R or L | R, L, C-Left or C-Down |
 | Coin | Select | Z |
 | Start | Start | Start |
 
@@ -111,3 +116,12 @@ Nothing is compiled locally.
 - The package keeps the original core's version and sets `date_release` to the day the build was made. The core
   identity (author `RndMnkIII`, shortname suffix `_Analogizer`, icon) is set only in `package_core.py`; `--keep-id`
   makes a drop-in replacement of the original core instead.
+
+## Resumen en español
+
+- **Posición de imagen** (solo salida analógica, se guarda): `Analog H Position` (-14 a +16 píxeles, + = derecha) y
+  `Analog V Position` (-8 a +24 líneas, + = abajo). Lo que queda bajo el sincronismo desplazado se recorta.
+- **Mando N64:** B = puño alto, A = puño bajo, C arriba = patada alta, C derecha = patada baja,
+  R, L, C izquierda y C abajo = bloqueo.
+- **L y R** bloquean en todos los mandos, también en la Pocket (la entrada "Block 2" de la placa ya no se usa).
+- **Asignación SNAC:** `P1-P4 -> P1-P4` funciona como `P1,P2 -> P1,P2`; `P1,P2 -> P3,P4` no da mandos SNAC en este juego.

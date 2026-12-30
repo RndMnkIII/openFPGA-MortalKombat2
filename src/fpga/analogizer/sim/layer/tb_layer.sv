@@ -75,6 +75,13 @@ module tb_layer;
         set(1, 5'h01, 2'd1, 1'b0);                       // P1 -> P2
         check("DB15 ->P2: P1 untouched", o1, k1); check("DB15 ->P2: P2 keys, type 2", o2, 32'h2000_0011);
 
+        // Configurator values 4 and 5 (four players): 5 is two pads as P1 and P2, 4 feeds nobody here
+        set(1, 5'h01, 2'd0, 1'b0);
+        dut.analogizer.assign_t = 4'd5; settle();
+        check("assign 5: P1", o1, 32'h1000_0011); check("assign 5: P2", o2, 32'h2000_0028);
+        dut.analogizer.assign_t = 4'd4; settle();
+        check("assign 4: P1 untouched", o1, k1); check("assign 4: P2 untouched", o2, k2);
+
         set(1, 5'h12, 2'd0, 1'b0);                       // PSX analog, digital use: stick moves the d-pad bits
         check("PSX d-pad: keys", o1, 32'h1000_0017);     // up (pad) + down (stick) + left (stick) + A
         check("PSX d-pad: joy", oj1, 32'h20C0_FF00);

@@ -1,12 +1,19 @@
 Unofficial **Analogizer** build of EmDav's Mortal Kombat II core for Analogue Pocket (core version 0.1.0).
 
+## Changes in this release / Cambios de esta versión
+
+- **Analog H / V Position** in the Pocket menu moves the picture on the analog output. / Ajuste de posición horizontal y vertical de la imagen analógica.
+- **N64 pad:** B = High Punch, A = Low Punch, C-Up = High Kick, C-Right = Low Kick, R / L / C-Left / C-Down = Block. / Nueva disposición de botones.
+- **L blocks like R** on every pad (before, the game released it after about a second). / L bloquea igual que R.
+- **Four-player SNAC assignment** `P1-P4 -> P1-P4` no longer sends pad 1 to player 2. / Ya no asigna el mando 1 al jugador 2.
+
 ## What it adds
 
 - Analog video on the Analogizer adapter at the board's native 15.8 kHz: RGBS, RGsB, YPbPr and Y/C, plus a plain SVGA scandoubler (no HQ2x).
 - **Video Timing** option in the Pocket menu: `Native 54.7 Hz` (the game's own 289-line frame) or `CRT 57.1 Hz` (277-line frame, as MiSTer's option for 15 kHz TVs; CPU and blitter are sped up to match so the game keeps its speed).
 - SNAC controllers: NES, SNES, DB15, PC Engine, PlayStation and N64, for two players.
 
-Full guide: [Analogizer.md](https://github.com/RndMnkIII/openFPGA-MortalKombat2/blob/analogizer-crt/Analogizer.md)
+Full guide: [Analogizer.md](https://github.com/RndMnkIII/openFPGA-MortalKombat2/blob/analogizer-hd/Analogizer.md)
 
 ## Install
 
@@ -17,8 +24,8 @@ Put `analogizer.bin` (from the Analogizer Toolbox) in `Assets/analogizer/common/
 
 ## Status
 
-Pre-release. It is built in GitHub Actions only (Quartus Prime Lite 21.1); it has not been tried on hardware.
-
-Timing is met in every corner (worst setup slack +0.259 ns). Logic use is about 86 % of the device's ALMs.
+Pre-release. It is built in GitHub Actions only (Quartus Prime Lite 21.1), with timing met (the workflow does not
+package a build that misses it). These changes have been checked in simulation, not yet on hardware.
+/ Compilado en GitHub Actions; estos cambios están probados en simulación, aún no en hardware.
 
 Source code: this tag (GPL-3.0).

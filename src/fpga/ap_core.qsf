@@ -765,6 +765,7 @@ set_global_assignment -name ROUTER_CLOCKING_TOPOLOGY_ANALYSIS ON
 # ---- size test: smallest logic, timing not the goal
 set_global_assignment -name SYSTEMVERILOG_FILE core/fs_psram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/video_out.sv
+set_global_assignment -name SYSTEMVERILOG_FILE core/hv_offset.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/audio_out.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/rom_loader.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/rom_cfg.sv

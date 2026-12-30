@@ -50,6 +50,7 @@ module analogizer_layer #(
     parameter [15:0]  CONFIG_SLOT_ID   = 16'd10,      // data.json id of analogizer.bin
     parameter [7:0]   CONFIG_ADDR      = 8'hF7,       // data.json address 0xF7000000
     parameter integer N64_PADS         = 2,           // N64 pads (SNAC type 0x15) the core polls: 1..4 (ports above it are left alone)
+    parameter integer N64_MK           = 0,           // 1: N64 pad laid out as the Mortal Kombat II panel
     parameter integer GUN_X_ORG        = 82,          // GunCon: 8 MHz periods from the hsync edge to pixel 0
     parameter integer GUN_Y_ORG        = 21           // GunCon: lines from the vsync edge to line 0
 )(
@@ -322,6 +323,7 @@ openFPGA_Pocket_Analogizer #(
 // Same assignment table as the other RndMnkIII Analogizer cores:
 //   0: SNAC P1 -> P1          1: SNAC P1 -> P2
 //   2: SNAC P1/P2 -> P1/P2    3: SNAC P1/P2 -> P2/P1
+//   4: SNAC P1/P2 -> P3/P4 (nothing here)    5: SNAC P1-P4 -> P1-P4 (as 2: two players)
 // Joystick words are only replaced for SNAC types that have sticks.
 // ---------------------------------------------------------------------------
 wire [15:0] p1_btn_74, p2_btn_74, p3_btn_74, p4_btn_74;
@@ -384,11 +386,19 @@ function automatic [15:0] n64_gun(input [15:0] b);
     n64_gun = {b[15], b[10], b[13:11], 1'b0, b[9:5], b[4] | b[14], b[3:0]};
 endfunction
 
+// Mortal Kombat II on an N64 pad. In: A, B, C-left (X), C-up (Y), L, R, C-down (L2), C-right (R2).
+// Out: A = Low Punch, B = High Punch, C-up = High Kick, C-right = Low Kick (the Pocket's
+// B, Y, X, A); Block on R, L, C-left and C-down (all as R1).
+function automatic [15:0] n64_mk(input [15:0] b);
+    n64_mk = {b[15:12], 2'b00, b[9] | b[8] | b[6] | b[10], 1'b0, b[5], b[7], b[4], b[11], b[3:0]};
+endfunction
+
+wire n64_as_mk  = snac_is_n64 & (N64_MK != 0);
 wire n64_as_gun = snac_is_n64 & gun_game_74;
 wire [15:0] word_p1 = snac_pad(p1_btn_74, p1_joy_74, psx_stick_dirs);
 wire [15:0] word_p2 = snac_pad(p2_btn_74, p2_joy_74, psx_stick_dirs);
-wire [15:0] snac_p1 = n64_as_gun ? n64_gun(word_p1) : word_p1;
-wire [15:0] snac_p2 = n64_as_gun ? n64_gun(word_p2) : word_p2;
+wire [15:0] snac_p1 = n64_as_gun ? n64_gun(word_p1) : n64_as_mk ? n64_mk(word_p1) : word_p1;
+wire [15:0] snac_p2 = n64_as_gun ? n64_gun(word_p2) : n64_as_mk ? n64_mk(word_p2) : word_p2;
 wire [31:0] stick_p1 = snac_stick(p1_joy_74, snac_is_n64);
 wire [31:0] stick_p2 = snac_stick(p2_joy_74, snac_is_n64);
 
@@ -408,11 +418,12 @@ reg use_p1, use_p2, from2_p1, from2_p2;
 always @* begin
     use_p1 = 1'b0; use_p2 = 1'b0; from2_p1 = 1'b0; from2_p2 = 1'b0;
     if (ana_ena_74 && cont_type_74 != 5'h0 && !gun_active_74) begin   // a GunCon leaves the Pocket words alone
-        case (cont_assign_74[1:0])
-            2'd0:    begin use_p1 = 1'b1; end
-            2'd1:    begin use_p2 = 1'b1; end
-            2'd2:    begin use_p1 = 1'b1; use_p2 = 1'b1; from2_p2 = 1'b1; end
-            default: begin use_p1 = 1'b1; use_p2 = 1'b1; from2_p1 = 1'b1; end
+        case (cont_assign_74)
+            4'd0:       begin use_p1 = 1'b1; end
+            4'd1:       begin use_p2 = 1'b1; end
+            4'd2, 4'd5: begin use_p1 = 1'b1; use_p2 = 1'b1; from2_p2 = 1'b1; end   // 5: "P1-P4 -> P1-P4"
+            4'd3:       begin use_p1 = 1'b1; use_p2 = 1'b1; from2_p1 = 1'b1; end
+            default:    ;                                                        // 4: "-> P3, P4": not in this core
         endcase
     end
 end

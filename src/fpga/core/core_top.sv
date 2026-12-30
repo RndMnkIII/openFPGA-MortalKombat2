@@ -407,6 +407,7 @@ wire [31:0] set_rd_data;
 wire        set_rd_hit;
 wire [15:0] set_dsw;
 wire        set_test_sw, set_swap, set_svc_sw, set_tilt_sw, set_pause_menu, set_vtiming;
+wire  [5:0] set_hpos, set_vpos;          // H / V Position, signed
 wire  [1:0] set_scaler_slot;          // Screen Shape -> agent 3's scaler_slot
 reg         menu_a, menu;
 always @(posedge clk_sys) begin menu_a <= osnotify_inmenu; menu <= menu_a; end
@@ -421,6 +422,7 @@ settings_regs isettings
     .clk_sys ( clk_sys ), .dsw_default ( cfg_dsw ), .run_en ( ~board_pause & ~reset ),
     .dsw ( set_dsw ), .test_sw ( set_test_sw ), .swap ( set_swap ),
     .scaler_slot ( set_scaler_slot ), .pause_in_menu ( set_pause_menu ), .vtiming ( set_vtiming ),
+    .hpos ( set_hpos ), .vpos ( set_vpos ),
     .svc_sw ( set_svc_sw ), .tilt_sw ( set_tilt_sw )
 );
 
@@ -680,6 +682,26 @@ always @(posedge clk_ana) begin
     end
 end
 
+// H / V Position (Pocket menu): moves the picture of the analog output only.
+// The settings are quasi-static: two flip-flops into clk_ana are enough.
+reg [11:0] ofs_s1 = 12'd0, ofs_s2 = 12'd0;
+always @(posedge clk_ana) begin
+    ofs_s1 <= {set_vpos, set_hpos};
+    ofs_s2 <= ofs_s1;
+end
+// hv_offset answers one pixel after ana_ce, when its outputs are stable
+reg         ofs_ce = 1'b0;
+always @(posedge clk_ana) ofs_ce <= ana_ce;
+wire [23:0] ofs_rgb;
+wire        ofs_hs, ofs_vs, ofs_hb, ofs_vb;
+hv_offset ihvofs
+(
+    .clk ( clk_ana ), .ce ( ana_ce ),
+    .h_ofs ( $signed(ofs_s2[5:0]) ), .v_ofs ( $signed(ofs_s2[11:6]) ),
+    .rgb_in ( ana_rgb ), .hs_in ( ana_hs ), .vs_in ( ana_vs ), .hb_in ( ana_hb ), .vb_in ( ana_vb ),
+    .rgb_out ( ofs_rgb ), .hs_out ( ofs_hs ), .vs_out ( ofs_vs ), .hb_out ( ofs_hb ), .vb_out ( ofs_vb )
+);
+
 // CONTROLS. SNAC pads replace the Pocket pad of the player they are assigned to
 // (analogizer_layer, clk_74a), up to two players: the board's two joysticks. SNAC
 // sticks steer through the D-pad bits (the board reads no analog axis), so
@@ -694,7 +716,8 @@ analogizer_layer #(
     .COLORBURST_RANGE ( {7'd40, 10'd200, 10'd240} ),  // 0.83 us after hsync; 3.3 us NTSC, 4.2 us PAL
     .CONFIG_SLOT_ID   ( 16'd10 ),
     .CONFIG_ADDR      ( 8'hF7 ),
-    .N64_PADS         ( 2 )
+    .N64_PADS         ( 2 ),
+    .N64_MK           ( 1 )                           // N64 pad laid out as the MK2 panel
 ) u_analogizer (
     .clk_74a ( clk_74a ), .reset_n ( reset_n ), .pll_locked ( pll_core_locked ),
     .bridge_endian_little ( bridge_endian_little ), .bridge_addr ( bridge_addr ),
@@ -710,9 +733,9 @@ analogizer_layer #(
     .cont1_joy_out ( cont1_joy_mix ), .cont2_joy_out ( cont2_joy_mix ),
     .stick_analog ( 1'b0 ), .snac_p3_key (), .snac_p4_key (),
 
-    .clk_vid ( clk_ana ), .ce_pix ( ana_ce ),
-    .r ( ana_rgb[23:16] ), .g ( ana_rgb[15:8] ), .b ( ana_rgb[7:0] ),
-    .hs ( ana_hs ), .vs ( ana_vs ), .hblank ( ana_hb ), .vblank ( ana_vb ),
+    .clk_vid ( clk_ana ), .ce_pix ( ofs_ce ),
+    .r ( ofs_rgb[23:16] ), .g ( ofs_rgb[15:8] ), .b ( ofs_rgb[7:0] ),
+    .hs ( ofs_hs ), .vs ( ofs_vs ), .hblank ( ofs_hb ), .vblank ( ofs_vb ),
     .pocket_blank_screen ( ana_pocket_blank ),
 
     .gun_game ( 1'b0 ), .gun_cal_btn ( 1'b0 ), .gun_adj_btn ( 5'd0 ),

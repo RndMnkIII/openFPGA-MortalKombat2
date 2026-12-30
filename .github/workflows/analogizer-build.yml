@@ -43,6 +43,7 @@ jobs:
       - run: sh src/fpga/analogizer/sim/n64/run_snac.sh
       - run: make -C sim/tunit_board vtiming
       - run: sh src/fpga/analogizer/sim/csync_hd/run.sh
+      - run: sh sim/hv_offset/run.sh
 
   build:
     name: Quartus compile

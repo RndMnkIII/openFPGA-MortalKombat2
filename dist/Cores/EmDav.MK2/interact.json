@@ -85,6 +85,156 @@
                 "value_off": 0
             },
             {
+                "name": "Analog H Position",
+                "id": 7,
+                "type": "list",
+                "enabled": true,
+                "address": "0x20000044",
+                "persist": true,
+                "defaultval": 0,
+                "options": [
+                    {
+                        "value": 242,
+                        "name": "-14"
+                    },
+                    {
+                        "value": 244,
+                        "name": "-12"
+                    },
+                    {
+                        "value": 246,
+                        "name": "-10"
+                    },
+                    {
+                        "value": 248,
+                        "name": "-8"
+                    },
+                    {
+                        "value": 250,
+                        "name": "-6"
+                    },
+                    {
+                        "value": 252,
+                        "name": "-4"
+                    },
+                    {
+                        "value": 254,
+                        "name": "-2"
+                    },
+                    {
+                        "value": 0,
+                        "name": "0"
+                    },
+                    {
+                        "value": 2,
+                        "name": "+2"
+                    },
+                    {
+                        "value": 4,
+                        "name": "+4"
+                    },
+                    {
+                        "value": 6,
+                        "name": "+6"
+                    },
+                    {
+                        "value": 8,
+                        "name": "+8"
+                    },
+                    {
+                        "value": 10,
+                        "name": "+10"
+                    },
+                    {
+                        "value": 12,
+                        "name": "+12"
+                    },
+                    {
+                        "value": 14,
+                        "name": "+14"
+                    },
+                    {
+                        "value": 16,
+                        "name": "+16"
+                    }
+                ]
+            },
+            {
+                "name": "Analog V Position",
+                "id": 8,
+                "type": "list",
+                "enabled": true,
+                "address": "0x20000048",
+                "persist": true,
+                "defaultval": 0,
+                "options": [
+                    {
+                        "value": 248,
+                        "name": "-8"
+                    },
+                    {
+                        "value": 250,
+                        "name": "-6"
+                    },
+                    {
+                        "value": 252,
+                        "name": "-4"
+                    },
+                    {
+                        "value": 254,
+                        "name": "-2"
+                    },
+                    {
+                        "value": 0,
+                        "name": "0"
+                    },
+                    {
+                        "value": 2,
+                        "name": "+2"
+                    },
+                    {
+                        "value": 4,
+                        "name": "+4"
+                    },
+                    {
+                        "value": 6,
+                        "name": "+6"
+                    },
+                    {
+                        "value": 8,
+                        "name": "+8"
+                    },
+                    {
+                        "value": 10,
+                        "name": "+10"
+                    },
+                    {
+                        "value": 12,
+                        "name": "+12"
+                    },
+                    {
+                        "value": 14,
+                        "name": "+14"
+                    },
+                    {
+                        "value": 16,
+                        "name": "+16"
+                    },
+                    {
+                        "value": 18,
+                        "name": "+18"
+                    },
+                    {
+                        "value": 20,
+                        "name": "+20"
+                    },
+                    {
+                        "value": 24,
+                        "name": "+24"
+                    }
+                ]
+            },
+            {
                 "name": "Violence",
                 "id": 256,
                 "type": "list",

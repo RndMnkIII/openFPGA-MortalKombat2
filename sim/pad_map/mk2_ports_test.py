@@ -30,7 +30,7 @@ K = {'up': 0, 'down': 1, 'left': 2, 'right': 3, 'A': 4, 'B': 5, 'X': 6, 'Y': 7,
 # Pocket control -> MAME function (port bit description), per player
 PAD = {'up': 'JOYSTICK_UP', 'down': 'JOYSTICK_DOWN', 'left': 'JOYSTICK_LEFT', 'right': 'JOYSTICK_RIGHT',
        'Y': 'High Punch', 'B': 'Low Punch', 'X': 'High Kick', 'A': 'Low Kick',
-       'R1': 'Block', 'L1': 'Block 2', 'start': 'START', 'select': 'COIN'}
+       'R1': 'Block', 'L1': 'Block', 'start': 'START', 'select': 'COIN'}
 SWITCH = {'test_sw': 'SERVICE_PORT', 'svc_sw': 'SERVICE1', 'tilt_sw': 'TILT'}
 
 

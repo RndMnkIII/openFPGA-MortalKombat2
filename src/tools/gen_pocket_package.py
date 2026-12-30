@@ -73,6 +73,8 @@ IA_TILT = IA + 0x0C       # action: write 1 -> slam tilt (IN1 bit 3) ~8 frames (
 IA_ASPECT = IA + 0x10     # [1:0] scaler slot for the end-of-line word
 IA_PAUSE = IA + 0x14      # [0] pause the board while the Pocket menu is open (default 1)
 IA_VTIMING = IA + 0x40     # [0] video timing: 0 native 54.7 Hz, 1 CRT 57.1 Hz (277-line frame)
+IA_HPOS = 0x20000044
+IA_VPOS = 0x20000048
 IA_DSWX = IA + 0x20       # 8 words 0x20..0x3C: [15:0] XOR masks;
                           # DSW = CFG_DSW ^ X0 ^ X1 ^ ... ^ X7 (all zero = MAME default)
 
@@ -138,7 +140,7 @@ DIPS = [
 # Pocket key -> label. pad_map.sv layout 0 (MK) maps the same keys to MAME mk2's
 # IN0 / IN1 / IN2 bits (sim/pad_map/mk2_ports_test.py checks them).
 BUTTONS = [('pad_btn_y', 'High Punch'), ('pad_btn_b', 'Low Punch'), ('pad_btn_x', 'High Kick'),
-           ('pad_btn_a', 'Low Kick'), ('pad_trig_r', 'Block'), ('pad_trig_l', 'Block 2'),
+           ('pad_btn_a', 'Low Kick'), ('pad_trig_r', 'Block'), ('pad_trig_l', 'Block (L)'),
            ('pad_btn_start', 'Start'), ('pad_btn_select', 'Coin')]
 
 
@@ -218,6 +220,17 @@ def input_json():
         for _ in range(2)]}}
 
 
+# analog picture position: signed pixels / lines, written as a byte (+ = right / down)
+H_STEPS = list(range(-14, 17, 2))
+V_STEPS = list(range(-8, 17, 2)) + [18, 20, 24]
+
+
+def position_var(name, ident, address, steps):
+    return {'name': name, 'id': ident, 'type': 'list', 'enabled': True,
+            'address': h(address), 'persist': True, 'defaultval': 0,
+            'options': [{'value': s & 0xFF, 'name': '%+d' % s if s else '0'} for s in steps]}
+
+
 def generic_vars():
     return [
         {'name': 'Reset Game', 'id': 1, 'type': 'action', 'enabled': True,
@@ -237,6 +250,8 @@ def generic_vars():
                      {'value': 1, 'name': 'CRT 57.1 Hz'}]},
         {'name': 'Pause in Menu', 'id': 5, 'type': 'check', 'enabled': True,
          'address': h(IA_PAUSE), 'persist': True, 'defaultval': 1, 'value': 1, 'value_off': 0},
+        position_var('Analog H Position', 7, IA_HPOS, H_STEPS),
+        position_var('Analog V Position', 8, IA_VPOS, V_STEPS),
     ]
 
 
@@ -291,7 +306,7 @@ ROMs are not included. Build mk2.rom from your
 own MAME mk2 set; see Assets/mk2/common/README.txt.
 
 Controls: Y High Punch, B Low Punch,
-X High Kick, A Low Kick, R Block, L Block 2,
+X High Kick, A Low Kick, R or L Block,
 Select Coin, Start Start.
 Settings: Core Settings has the DIP switches
 (Violence, Blood, Low Blows, ...), Service Menu

@@ -15,19 +15,19 @@
 //  [31:28] type (1 Pocket, 2/3 dock pad, 4 keyboard, 5 mouse).
 //
 //  Button table (Pocket button -> game button):
-//    MK:      Y High Punch, B Low Punch, X High Kick, A Low Kick, R1 Block, L1 Run
+//    MK2:     Y High Punch, B Low Punch, X High Kick, A Low Kick, R1 or L1 Block
 //    WWF:     Y Punch, R1 Defense, X Power Punch, B Kick, A Power Kick
 //    4P:      B Shoot / Block, A Pass / Steal, R1 Turbo
 //    RAMPAGE: B Jump, Y Punch, X Kick
-//    MK2:     as MK, but L1 is Block 2 (MAME "P1/P2 Block 2", the SF2-cabinet
-//             second block button; the game holds it for about 1 s only)
+//             (the board's Block 2 input, for SF2-cabinet conversions, is only
+//             held for about 1 s by the game, so no button is wired to it)
 //    all:     Start = Start, Select = Coin, D-pad = joystick
 //
 //  Port bits (active high here, inverted at the output):
 //    IN0  [3:0] P1 U D L R, [6:4] P1 buttons, [11:8] P2 U D L R, [14:12] P2 buttons
 //         MK: 4 HP, 5 Block, 6 HK.  WWF: 4 Punch, 5 Defense, 6 Power Punch.
 //         4P / Rampage: 4 Shoot|Punch, 5 Pass|Kick, 6 Turbo|Jump
-//    IN1  MK: 0 LP, 1 LK, 2 Run (P1), 4 LP, 5 LK, 6 Run (P2)
+//    IN1  MK: 0 LP, 1 LK (P1), 4 LP, 5 LK (P2); 2 and 6 (Block 2) idle
 //         WWF: 0 Kick, 1 Power Kick (P1), 4, 5 (P2)
 //         4P / Rampage: P3 as IN0's P1 byte, P4 (4P only) as IN0's P2 byte
 //    IN2  0 Coin1, 1 Coin2, 2 Start1, 3 Tilt, 4 Test, 5 Start2, 6 Service,
@@ -94,7 +94,7 @@ localparam K_A = 4, K_B = 5, K_X = 6, K_Y = 7, K_L1 = 8, K_R1 = 9, K_SEL = 14, K
 // IN0-style byte: {0, b6, b5, b4, R, L, D, U} (Pocket and MAME both order U D L R from bit 0)
 function automatic [7:0] byte0(input [15:0] k, input [1:0] lay);
     case (lay)
-        L_MK:    byte0 = {1'b0, k[K_X],  k[K_R1], k[K_Y], k[3:0]};   // HK, Block, HP
+        L_MK:    byte0 = {1'b0, k[K_X],  k[K_R1] | k[K_L1], k[K_Y], k[3:0]};   // HK, Block (R or L), HP
         L_WWF:   byte0 = {1'b0, k[K_X],  k[K_R1], k[K_Y], k[3:0]};   // Power Punch, Defense, Punch
         L_4P:    byte0 = {1'b0, k[K_R1], k[K_A],  k[K_B], k[3:0]};   // Turbo, Pass, Shoot
         default: byte0 = {1'b0, k[K_B],  k[K_X],  k[K_Y], k[3:0]};   // Jump, Kick, Punch
@@ -104,7 +104,7 @@ endfunction
 // IN1 nibble of the fighting games: {0, b2, b1, b0}
 function automatic [3:0] nib1(input [15:0] k, input [1:0] lay);
     case (lay)
-        L_MK:    nib1 = {1'b0, k[K_L1], k[K_A], k[K_B]};             // Run (MK2: Block 2), LK, LP
+        L_MK:    nib1 = {2'b00, k[K_A], k[K_B]};                     // LK, LP (MK2: Block 2 is not used)
         L_WWF:   nib1 = {2'b00, k[K_A], k[K_B]};                     // Power Kick, Kick
         default: nib1 = 4'h0;
     endcase

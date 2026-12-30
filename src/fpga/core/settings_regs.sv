@@ -21,6 +21,8 @@
 //                            next reset.
 //    0x20000040  VTIMING     RW bit0: video timing, 0 = native (289 lines, 54.7 Hz),
 //                            1 = CRT (277 lines, 57.1 Hz; midway_tunit speeds the CPU/blitter to match).
+//    0x20000044  HPOS        RW [5:0]: analog picture position, signed pixels.
+//    0x20000048  VPOS        RW [5:0]: analog picture position, signed lines.
 //    0x20000020-0x2000003C  DSW_X0..X7  RW [15:0]: eight DIP XOR words.
 //                            Board DSW = cfg_dsw (per-game MAME default) ^
 //                            X0 ^ ... ^ X7; all 0 = MAME defaults.
@@ -59,6 +61,8 @@ module settings_regs
     output reg   [1:0] scaler_slot,     // Screen Shape (quasi-static)
     output reg         pause_in_menu,
     output reg         vtiming,         // video timing: 0 native 54.7 Hz, 1 CRT 57.1 Hz
+    output reg   [5:0] hpos,            // H Position, signed pixels (+ right)
+    output reg   [5:0] vpos,            // V Position, signed lines (+ down)
     output wire        svc_sw,
     output wire        tilt_sw
 );
@@ -70,6 +74,8 @@ reg  [1:0] r_screen  = 2'd0;
 reg        r_pmenu   = 1'b1;
 reg        r_alt     = 1'b0;
 reg        r_vt      = 1'b0;
+reg  [5:0] r_hpos    = 6'd0;
+reg  [5:0] r_vpos    = 6'd0;
 reg [15:0] r_x [0:7];
 reg        t_svc = 1'b0, t_tilt = 1'b0;    // pulse toggles
 reg [15:0] rst_cnt = 16'd0;
@@ -99,6 +105,8 @@ always @(posedge clk_74a) begin
             6'd6: r_swap    <= bridge_wr_data[0];
             6'd7: r_alt     <= bridge_wr_data[0];
             6'd16: r_vt     <= bridge_wr_data[0];
+            6'd17: r_hpos   <= bridge_wr_data[5:0];
+            6'd18: r_vpos   <= bridge_wr_data[5:0];
             6'd8, 6'd9, 6'd10, 6'd11, 6'd12, 6'd13, 6'd14, 6'd15:
                   r_x[bridge_addr[4:2]] <= bridge_wr_data[15:0];
             default: ;
@@ -113,6 +121,8 @@ always @(posedge clk_74a) begin
             6'd6:    rd_data <= {31'd0, r_swap};
             6'd7:    rd_data <= {31'd0, r_alt};
             6'd16:   rd_data <= {31'd0, r_vt};
+            6'd17:   rd_data <= {24'd0, {2{r_hpos[5]}}, r_hpos};   // as written by the menu
+            6'd18:   rd_data <= {24'd0, {2{r_vpos[5]}}, r_vpos};
             6'd8, 6'd9, 6'd10, 6'd11, 6'd12, 6'd13, 6'd14, 6'd15:
                      rd_data <= {16'd0, r_x[bridge_addr[4:2]]};
             default: rd_data <= 32'd0;
@@ -121,7 +131,7 @@ always @(posedge clk_74a) begin
 end
 
 // ------------------------------------------------------------ level bus: clk_74a -> clk_sys
-localparam BW = 22;
+localparam BW = 34;
 reg  [BW-1:0] b_hold = {BW{1'b0}};
 reg           b_req  = 1'b0;
 reg     [2:0] b_ack_s = 3'd0;               // ack synchronizer (74a)
@@ -132,16 +142,16 @@ reg    [15:0] x_sys = 16'h0000;
 always @(posedge clk_74a) begin
     b_ack_s <= {b_ack_s[1:0], b_ack};
     if (b_ack_s[2] == b_req) begin          // previous transfer acknowledged
-        b_hold <= {x_all, r_vt, r_screen, r_pmenu, r_swap, r_service};
+        b_hold <= {r_vpos, r_hpos, x_all, r_vt, r_screen, r_pmenu, r_swap, r_service};
         b_req  <= ~b_req;
     end
 end
 
-initial begin vtiming = 1'b0; dsw = 16'hFFFF; scaler_slot = 2'd0; pause_in_menu = 1'b1; swap = 1'b0; test_sw = 1'b0; end
+initial begin hpos = 6'd0; vpos = 6'd0; vtiming = 1'b0; dsw = 16'hFFFF; scaler_slot = 2'd0; pause_in_menu = 1'b1; swap = 1'b0; test_sw = 1'b0; end
 always @(posedge clk_sys) begin
     b_req_s <= {b_req_s[1:0], b_req};
     if (b_req_s[2] != b_ack) begin
-        {x_sys, vtiming, scaler_slot, pause_in_menu, swap, test_sw} <= b_hold;   // stable until acknowledged
+        {vpos, hpos, x_sys, vtiming, scaler_slot, pause_in_menu, swap, test_sw} <= b_hold;   // stable until acknowledged
         b_ack <= ~b_ack;
     end
     dsw <= dsw_default ^ x_sys;
