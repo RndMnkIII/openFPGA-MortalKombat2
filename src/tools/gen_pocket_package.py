@@ -227,7 +227,7 @@ V_STEPS = list(range(-8, 17, 2)) + [18, 20, 24]
 
 def position_var(name, ident, address, steps):
     return {'name': name, 'id': ident, 'type': 'list', 'enabled': True,
-            'address': h(address), 'persist': True, 'defaultval': 0,
+            'address': h(address), 'persist': True, 'defaultval': steps.index(0),
             'options': [{'value': s & 0xFF, 'name': '%+d' % s if s else '0'} for s in steps]}
 
 
@@ -415,10 +415,17 @@ def make_platform_image():
 
 
 # ------------------------------------------------------------------ write
+INTERACT_MAX_BYTES = 7600     # 8.9 KB loads, 13.4 KB does not
+
+
 def dump(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', newline='\n') as f:
-        json.dump(obj, f, indent=4, ensure_ascii=True)
+        if 'interact' in obj:
+            # Pocket refuses a large interact file ("Load error in 'Interact'"): no indentation
+            json.dump(obj, f, separators=(',', ':'), ensure_ascii=True)
+        else:
+            json.dump(obj, f, indent=4, ensure_ascii=True)
         f.write('\n')
 
 

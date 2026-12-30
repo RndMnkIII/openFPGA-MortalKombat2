@@ -2,6 +2,7 @@ Unofficial **Analogizer** build of EmDav's Mortal Kombat II core for Analogue Po
 
 ## Changes in this release / Cambios de esta versión
 
+- **Fixes `Load error in 'Interact'` of v0.1.0-analogizer.4** (the menu file was too large for the Pocket). / Corrige el error de carga de la versión .4 (el fichero del menú era demasiado grande).
 - **Analog H / V Position** in the Pocket menu moves the picture on the analog output. / Ajuste de posición horizontal y vertical de la imagen analógica.
 - **N64 pad:** B = High Punch, A = Low Punch, C-Up = High Kick, C-Right = Low Kick, R / L / C-Left / C-Down = Block. / Nueva disposición de botones.
 - **L blocks like R** on every pad (before, the game released it after about a second). / L bloquea igual que R.
