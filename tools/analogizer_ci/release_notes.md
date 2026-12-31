@@ -14,7 +14,7 @@ Unofficial **Analogizer** build of EmDav's Mortal Kombat II core for Analogue Po
 - **Video Timing** option in the Pocket menu: `Native 54.7 Hz` (the game's own 289-line frame) or `CRT 57.1 Hz` (277-line frame, as MiSTer's option for 15 kHz TVs; CPU and blitter are sped up to match so the game keeps its speed).
 - SNAC controllers: NES, SNES, DB15, PC Engine, PlayStation and N64, for two players.
 
-Full guide: [Analogizer.md](https://github.com/RndMnkIII/openFPGA-MortalKombat2/blob/analogizer-hd/Analogizer.md)
+Full guide: [Analogizer.md](https://github.com/RndMnkIII/openFPGA-MortalKombat2/blob/main/Analogizer.md)
 
 ## Install
 

@@ -6,7 +6,7 @@ name: Analogizer build
 
 on:
   push:
-    branches: [analogizer, analogizer-crt, analogizer-hd]
+    branches: [main]
     paths-ignore: ['**.md']
   workflow_dispatch:
     inputs:
