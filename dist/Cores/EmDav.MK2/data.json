@@ -46,6 +46,32 @@
                 ],
                 "address": "0xF7000000",
                 "nonvolatile": false
+            },
+            {
+                "name": "Analogizer buttons",
+                "id": 11,
+                "required": false,
+                "parameters": "0x1000000",
+                "filename": "analogizer_map.bin",
+                "extensions": [
+                    "bin"
+                ],
+                "size_maximum": "0x1000",
+                "address": "0xF7001000",
+                "nonvolatile": false
+            },
+            {
+                "name": "Analogizer profile",
+                "id": 12,
+                "required": false,
+                "parameters": "0x1000000",
+                "filename": "core_mk2.bin",
+                "extensions": [
+                    "bin"
+                ],
+                "size_maximum": "0x1000",
+                "address": "0xF7002000",
+                "nonvolatile": false
             }
         ]
     }

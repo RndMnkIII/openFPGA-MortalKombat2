@@ -82,6 +82,20 @@ A NES pad has only A and B (Low Kick, Low Punch). A PlayStation pad follows the 
 reader. The board has no analog input, so a SNAC analog stick steers as a D-pad: the N64 stick counts as a direction
 past about 40 % of its travel, and the PlayStation sticks are folded into the D-pad.
 
+## Button maps and profiles
+
+Besides `analogizer.bin` the core reads two optional files of 256 bytes from `Assets/analogizer/common/`
+(format: *Button map and profiles* in the Analogizer framework documentation):
+
+- `analogizer_map.bin`: for each controller type, which of A B X Y L1 R1 L2 R2 feeds which, always one to one,
+  and which stick axes also move the D-pad. Common to all cores.
+- `core_mk2.bin`: the profile of this core. Its maps go before the common ones and it can hold its own
+  settings (video, controllers, assignment) instead of those of `analogizer.bin`.
+
+Only the SNAC controllers are mapped, not the Pocket's buttons. The map acts on the buttons of the controller;
+the layout of each pad described above (the N64 one, for example) comes after it. Without the files, or with a format
+this version does not know, everything works as before.
+
 ## Source changes
 
 | File | Change |
@@ -92,7 +106,7 @@ past about 40 % of its travel, and the PlayStation sticks are folded into the D-
 | `src/fpga/core/video_out.sv` | New `blank` input (the Analogizer's "blank the Pocket screen"); tied low it behaves as before |
 | `src/fpga/core/core_constraints.sdc` | The new PLL output joins the clock group of `clk_sys` / `clk_vid` |
 | `src/fpga/ap_core.qsf` | Adds `analogizer/analogizer.qip` |
-| `dist/Cores/EmDav.MK2/core.json`, `data.json`, `info.txt`; `src/tools/gen_pocket_package.py` | Platform id `analogizer`, `cartridge_adapter` 0, data slot 10 `analogizer.bin` at `0xF7000000` |
+| `dist/Cores/EmDav.MK2/core.json`, `data.json`, `info.txt`; `src/tools/gen_pocket_package.py` | Platform id `analogizer`, `cartridge_adapter` 0, data slot 10 `analogizer.bin` at `0xF7000000`, slot 11 `analogizer_map.bin` at `0xF7001000`, slot 12 `core_mk2.bin` at `0xF7002000` |
 | `.github/workflows/analogizer-*.yml`, `tools/analogizer_ci/` (new) | CI build, timing gate and packaging (below) |
 
 The layer comes from the author's other Analogizer cores (module names unchanged), with these settings for this board:
@@ -125,3 +139,16 @@ Nothing is compiled locally.
   R, L, C izquierda y C abajo = bloqueo.
 - **L y R** bloquean en todos los mandos, también en la Pocket (la entrada "Block 2" de la placa ya no se usa).
 - **Asignación SNAC:** `P1-P4 -> P1-P4` funciona como `P1,P2 -> P1,P2`; `P1,P2 -> P3,P4` no da mandos SNAC en este juego.
+
+### Mapas de botones y perfiles
+
+Además de `analogizer.bin`, el core lee dos archivos opcionales de 256 bytes de `Assets/analogizer/common/`:
+
+- `analogizer_map.bin`: para cada tipo de mando, qué botón hace de A B X Y L1 R1 L2 R2, siempre uno a uno, y
+  qué ejes de los sticks mueven también la cruceta. Común a todos los cores.
+- `core_mk2.bin`: el perfil de este core. Sus mapas van antes que los comunes y puede llevar sus propios ajustes
+  (vídeo, mandos, asignación) en lugar de los de `analogizer.bin`.
+
+Solo se mapean los mandos SNAC, no los botones de la Pocket. El mapa actúa sobre los botones del mando;
+la disposición de cada mando descrita arriba (la de N64, por ejemplo) se aplica después. Sin esos archivos, o con un formato que esta
+versión no conoce, todo funciona como antes.

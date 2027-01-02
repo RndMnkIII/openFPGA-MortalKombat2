@@ -107,6 +107,12 @@ module openFPGA_Pocket_Analogizer #(parameter MASTER_CLK_FREQ=50_000_000, parame
 	logic [15:0] p1b = 16'h0, p2b = 16'h0;
 	logic [31:0] p1j = 32'h80808080, p2j = 32'h80808080;
 	logic        stick_dirs_seen;
+	// the settings word, taken exactly as the real module does: any write in the window with [3:0] = 0
+	logic [31:0] cfg = 32'd0; int cfg_writes = 0;
+	always @(posedge clk_74a) if (bridge_wr && bridge_addr[31:24] == ADDRESS_ANALOGIZER_CONFIG && bridge_addr[3:0] == 4'h0) begin
+		cfg <= bridge_endian_little ? bridge_wr_data : {bridge_wr_data[7:0],bridge_wr_data[15:8],bridge_wr_data[23:16],bridge_wr_data[31:24]};
+		cfg_writes++;
+	end
 	assign analogizer_ena_out = ena_t;
 	assign snac_game_cont_type_out = type_t;
 	assign snac_cont_assignment_out = assign_t;

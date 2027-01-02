@@ -10,6 +10,8 @@ module tb_layer;
     logic [31:0] j1 = 32'h1122_3344, j2 = 32'h5566_7788;
     logic        stick_analog = 1'b0;
     logic        gun_game = 1'b0;
+    logic [31:0] ba = 0, bd = 0;
+    logic        bw = 0;
     wire         gun_active;
     wire  [31:0] o1, o2, oj1, oj2;
     wire  [7:0]  b2, b3, b1;
@@ -18,7 +20,7 @@ module tb_layer;
 
     analogizer_layer #(.MASTER_CLK_FREQ(50_000_000)) dut (
         .clk_74a(clk74), .reset_n(1'b1), .pll_locked(1'b1),
-        .bridge_endian_little(1'b0), .bridge_addr(32'd0), .bridge_rd(1'b0), .bridge_wr(1'b0), .bridge_wr_data(32'd0),
+        .bridge_endian_little(1'b0), .bridge_addr(ba), .bridge_rd(1'b0), .bridge_wr(bw), .bridge_wr_data(bd),
         .bridge_rd_hit(), .bridge_rd_data(),
         .slot_req(1'b0), .slot_id(16'd0), .core_slot_req(), .core_slot_ack(1'b1), .core_slot_ok(1'b1), .slot_ack(), .slot_ok(),
         .cont1_key_in(k1), .cont2_key_in(k2), .cont1_key_out(o1), .cont2_key_out(o2),
@@ -34,7 +36,7 @@ module tb_layer;
     );
 
     int errors = 0, checks = 0;
-    task automatic settle; repeat (20) @(posedge clk74); endtask
+    task automatic settle; repeat (100) @(posedge clk74); endtask
     task automatic check(input string what, input logic [31:0] got, input logic [31:0] exp);
         checks++;
         if (got !== exp) begin errors++; $display("FAIL: %s: got %08h, expected %08h", what, got, exp); end
@@ -56,6 +58,16 @@ module tb_layer;
         if (v < -128) v = -128;
         return 8'(v + 128);
     endfunction
+
+    // ------------------------------------------------ the files, as the Pocket writes them
+    task automatic wr32(input logic [31:0] a, input logic [31:0] d);      // d in file order
+        @(posedge clk74); #1 ba = a; bd = {d[7:0], d[15:8], d[23:16], d[31:24]}; bw = 1;
+        @(posedge clk74); #1 bw = 0;
+    endtask
+    logic [31:0] file [0:63];
+    task automatic blank; foreach (file[i]) file[i] = 0; file[63] = {8'd0, 8'd1, "M", "A"}; endtask
+    task automatic load(input logic [31:0] base); for (int i = 0; i < 64; i++) wr32(base + 4 * i, file[i]); settle(); endtask
+    localparam [31:0] MAP = 32'hF700_1000, OWN = 32'hF700_2000;
 
     initial begin
         // SNAC pad 1: A + d-pad up; pad 2: B + d-pad right
@@ -137,6 +149,57 @@ module tb_layer;
         check("gun: P2/P1 P1 keys", o1, k1); check("gun: P2/P1 P2 keys", o2, k2);
         gun_game = 1'b0; settle();
         check("gun: off with another game", {31'd0, gun_active}, 32'd0);
+
+        // ---------------------------------------------------------------- maps and profile
+        begin
+            int n;
+            dut.analogizer.p1b = 16'h0010; dut.analogizer.p2b = 16'h0000;            // A
+            dut.analogizer.p1j = 32'h8080_8080; dut.analogizer.p2j = 32'h8080_8080;
+            set(1, 5'h03, 2'd0, 1'b0);
+            wr32(32'hF700_0000, 32'h0000_0823); settle();
+            check("settings: common word", dut.analogizer.cfg, 32'h0000_0823);
+            n = dut.analogizer.cfg_writes;
+            blank(); file[3] = 32'h76543201; load(MAP);                              // SNES: A <-> B
+            check("common map: the settings word is left alone", dut.analogizer.cfg, 32'h0000_0823);
+            check("common map: no write reaches the module", dut.analogizer.cfg_writes, n);
+            check("common map: A is B", o1, 32'h1000_0020);
+            set(1, 5'h01, 2'd0, 1'b0); check("common map: another controller is as it was", o1, 32'h1000_0010);
+            set(1, 5'h03, 2'd0, 1'b0);
+            blank(); file[3] = 32'h76543012; file[32] = 32'h0000_0015; load(OWN);    // A is X; settings not in use (bit 5 = 0)
+            check("profile: its map wins", o1, 32'h1000_0040);
+            check("profile without settings: common word", dut.analogizer.cfg, 32'h0000_0823);
+            file[32] = 32'h0000_0CB5; load(OWN);
+            check("profile with settings", dut.analogizer.cfg, 32'h0000_0CB5);
+            wr32(32'hF700_0000, 32'h0000_0021); settle();
+            check("profile with settings: analogizer.bin after it changes nothing", dut.analogizer.cfg, 32'h0000_0CB5);
+            file[63][23:16] = 8'd2; load(OWN);
+            check("profile of another major version: ignored", dut.analogizer.cfg, 32'h0000_0021);
+            check("profile of another major version: common map again", o1, 32'h1000_0020);
+            // every button and every source, both pads
+            dut.analogizer.p2b = 0;
+            for (int s = 0; s < 8; s++) for (int t = 0; t < 8; t++) begin
+                blank(); file[3] = 32'h76543210; file[3][4*s +: 4] = 4'(t); file[3][4*t +: 4] = 4'(s); load(OWN);
+                dut.analogizer.assign_t = 4'd2; dut.analogizer.p1b = 16'hF000 | (16'h10 << t); dut.analogizer.p2b = 16'h000F | (16'h10 << s); settle();
+                check($sformatf("swap %0d %0d: pad 1", s, t), o1, 32'h1000_F000 | (32'h10 << s));
+                check($sformatf("swap %0d %0d: pad 2", s, t), o2, 32'h2000_000F | (32'h10 << t));
+            end
+            // axes: N64 with each of the 16 choices, then a PSX pad
+            for (int ty = 0; ty < 2; ty++) for (int a = 0; a < 16; a++) begin
+                logic [3:0] exp;
+                blank(); file[32 + 16 + 5] = ty ? 32'h0 : {16'd0, 8'h80 | 8'(a), 8'd0};
+                file[32 + 16 + 4] = ty ? {8'd0, 8'h80 | 8'(a), 16'd0} : 32'd0; load(OWN);
+                dut.analogizer.p1b = 0; dut.analogizer.p2b = 0;
+                dut.analogizer.p1j = ty ? 32'hFF00_FF00 : 32'h8080_D020;             // left: left and down; right: left and down
+                set(1, ty ? 5'h12 : 5'h15, 2'd0, 1'b0);
+                exp = {1'b0, a[0] | (ty && a[2]), a[1] | (ty && a[3]), 1'b0};
+                check($sformatf("axes %0d of pad %0d", a, ty), o1, 32'h1000_0000 | 32'(exp));
+                if (!ty) check("axes chosen: the N64 module does not mix the stick", {31'd0, dut.analogizer.stick_dirs_seen}, 32'd0);
+                stick_analog = 1'b1; settle();
+                check("axes chosen, core reading sticks: D-pad untouched", o1, 32'h1000_0000);
+            end
+            blank(); load(OWN); set(1, 5'h15, 2'd0, 1'b0);
+            check("no axes chosen: the N64 module mixes the stick as always", {31'd0, dut.analogizer.stick_dirs_seen}, 32'd1);
+        end
 
         if (errors == 0) $display("PASS layer (%0d checks)", checks);
         else             $display("FAIL layer: %0d of %0d checks", errors, checks);

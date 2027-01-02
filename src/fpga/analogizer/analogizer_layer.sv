@@ -18,6 +18,9 @@
 //     stick_analog says whether the core is reading sticks: while it is not,
 //     the stick moves the D-pad bits; while it is, the D-pad bits are the pad's
 //     D-pad alone, so a deflected stick is not also a full-lock digital press.
+//   * Button and stick maps of the SNAC pads (analogizer_map.bin) and the profile of this core
+//     (core_<name>.bin): rtl/analogizer_files.sv and rtl/analogizer_button_map.sv. The map moves the
+//     buttons of the controller first; the layout of each pad in this core comes after.
 //   * pocket_blank_screen request for the Pocket LCD.
 //   * GunCon on SNAC PSX while gun_game is set (analogizer_guncon.sv): port 1 is player 1,
 //     port 2 player 2; aim, buttons and the sync line of the guns. No pad is read while a
@@ -193,6 +196,22 @@ always @(posedge clk_vid) chroma_phase_inc <= pal_flag ? PAL_PHASE_INC : NTSC_PH
 assign pocket_blank_screen = pocket_blank_screen_vid & analogizer_ena;
 
 // ---------------------------------------------------------------------------
+// analogizer.bin, analogizer_map.bin and core_<name>.bin (clk_74a)
+// ---------------------------------------------------------------------------
+wire [31:0] cfg_addr, cfg_wr_data, map_data;
+wire        cfg_wr, map_wr;
+wire [8:0]  map_addr;
+analogizer_files #(.CONFIG_ADDR(CONFIG_ADDR)) files (
+    .clk_74a(clk_74a), .bridge_endian_little(bridge_endian_little),
+    .bridge_addr(bridge_addr), .bridge_wr(bridge_wr), .bridge_wr_data(bridge_wr_data),
+    .cfg_addr(cfg_addr), .cfg_wr(cfg_wr), .cfg_wr_data(cfg_wr_data),
+    .map_wr(map_wr), .map_addr(map_addr), .map_data(map_data)
+);
+wire [4:0] map_axes;                          // clk_74a: {chosen by the user, right Y, right X, left Y, left X}
+wire       map_axes_vid;
+analogizer_synch ax_s (.i(map_axes[4]), .o(map_axes_vid), .clk(clk_vid), .rise(), .fall());
+
+// ---------------------------------------------------------------------------
 // Analogizer core
 // ---------------------------------------------------------------------------
 wire [15:0] p1_btn, p2_btn, p3_btn, p4_btn;
@@ -240,11 +259,11 @@ openFPGA_Pocket_Analogizer #(
     .Vsync                     ( vs                    ),
     // Bridge
     .bridge_endian_little      ( bridge_endian_little  ),
-    .bridge_addr               ( bridge_addr           ),
+    .bridge_addr               ( cfg_addr              ),
     .bridge_rd                 ( bridge_rd             ),
     .analogizer_bridge_rd_data ( bridge_rd_data        ),
-    .bridge_wr                 ( bridge_wr             ),
-    .bridge_wr_data            ( bridge_wr_data        ),
+    .bridge_wr                 ( cfg_wr                ),
+    .bridge_wr_data            ( cfg_wr_data           ),
     // Settings
     .i_ena                     ( 1'b1                  ),
     .analogizer_ena_out        ( analogizer_ena        ),
@@ -270,7 +289,7 @@ openFPGA_Pocket_Analogizer #(
     .p2_joy_state              ( p2_joy                ),
     .p3_btn_state              ( p3_btn                ),
     .p4_btn_state              ( p4_btn                ),
-    .i_n64_stick_dirs          ( ~stick_analog         ),
+    .i_n64_stick_dirs          ( ~stick_analog & ~map_axes_vid ),
     .i_VIB_SW1                 ( 2'b00                 ),
     .i_VIB_DAT1                ( 8'h00                 ),
     .i_VIB_SW2                 ( 2'b00                 ),
@@ -350,14 +369,15 @@ wire snac_has_sticks    = snac_is_psx_analog || snac_is_n64;
 
 // Pocket key layout: [0] up [1] down [2] left [3] right [4] A [5] B [6] X [7] Y
 //                    [8] L1 [9] R1 [10] L2 [11] R2 [12] L3 [13] R3 [14] select [15] start
-// N64 pads arrive with their stick already mixed (or not) by analogizer_n64.
-function automatic [15:0] snac_pad(input [15:0] btn, input [31:0] joy, input stick_dirs);
+// N64 pads arrive with their stick already mixed (or not) by analogizer_n64, unless the user chose
+// the axes: then they are mixed here, like those of a PSX pad.
+function automatic [15:0] snac_pad(input [15:0] btn, input [31:0] joy, input [3:0] ax);
     reg up, down, left, right;
     begin
-        up    = btn[0] | (stick_dirs & (joy[15:8] < 8'h40));
-        down  = btn[1] | (stick_dirs & (joy[15:8] > 8'hC0));
-        left  = btn[2] | (stick_dirs & (joy[7:0]  < 8'h40));
-        right = btn[3] | (stick_dirs & (joy[7:0]  > 8'hC0));
+        up    = btn[0] | (ax[1] & (joy[15:8] < 8'h40)) | (ax[3] & (joy[31:24] < 8'h40));
+        down  = btn[1] | (ax[1] & (joy[15:8] > 8'hC0)) | (ax[3] & (joy[31:24] > 8'hC0));
+        left  = btn[2] | (ax[0] & (joy[7:0]  < 8'h40)) | (ax[2] & (joy[23:16] < 8'h40));
+        right = btn[3] | (ax[0] & (joy[7:0]  > 8'hC0)) | (ax[2] & (joy[23:16] > 8'hC0));
         snac_pad = {btn[15:4], right, left, down, up};
     end
 endfunction
@@ -379,7 +399,21 @@ function automatic [31:0] snac_stick(input [31:0] joy, input n64);
     snac_stick = n64 ? {16'h8080, n64_axis(joy[15:8]), n64_axis(joy[7:0])} : joy;
 endfunction
 
-wire psx_stick_dirs = snac_is_psx_analog & ~stick_analog_74;
+// axes that move the D-pad: never while the core reads the sticks; then the user's choice for this
+// controller (any axis of a pad that has it), or else the left stick of a PSX pad as always
+wire [3:0] stick_axes = (stick_analog_74 || !snac_has_sticks) ? 4'b0000 :
+                        map_axes[4]                           ? map_axes[3:0] :
+                        snac_is_psx_analog                    ? 4'b0011 : 4'b0000;
+
+// the button map: A B X Y L1 R1 L2 R2 of each pad
+wire [7:0] m1, m2, m3, m4;
+analogizer_button_map button_map (
+    .clk(clk_74a), .wr(map_wr), .wr_addr(map_addr), .wr_data(map_data), .snac_type(cont_type_74),
+    .in1(p1_btn_74[11:4]), .in2(p2_btn_74[11:4]), .in3(p3_btn_74[11:4]), .in4(p4_btn_74[11:4]), .in5(8'd0),
+    .axes(map_axes), .out1(m1), .out2(m2), .out3(m3), .out4(m4), .out5()
+);
+wire [15:0] p1_map = {p1_btn_74[15:12], m1, p1_btn_74[3:0]}, p2_map = {p2_btn_74[15:12], m2, p2_btn_74[3:0]};
+wire [15:0] p3_map = {p3_btn_74[15:12], m3, p3_btn_74[3:0]}, p4_map = {p4_btn_74[15:12], m4, p4_btn_74[3:0]};
 // Gun games on an N64 pad, so that everything is within reach of the grip: Z (Select
 // elsewhere) is the trigger, A, and C-down (L2 elsewhere) takes its place as Select.
 function automatic [15:0] n64_gun(input [15:0] b);
@@ -395,16 +429,16 @@ endfunction
 
 wire n64_as_mk  = snac_is_n64 & (N64_MK != 0);
 wire n64_as_gun = snac_is_n64 & gun_game_74;
-wire [15:0] word_p1 = snac_pad(p1_btn_74, p1_joy_74, psx_stick_dirs);
-wire [15:0] word_p2 = snac_pad(p2_btn_74, p2_joy_74, psx_stick_dirs);
-wire [15:0] snac_p1 = n64_as_gun ? n64_gun(word_p1) : n64_as_mk ? n64_mk(word_p1) : word_p1;
-wire [15:0] snac_p2 = n64_as_gun ? n64_gun(word_p2) : n64_as_mk ? n64_mk(word_p2) : word_p2;
 wire [31:0] stick_p1 = snac_stick(p1_joy_74, snac_is_n64);
 wire [31:0] stick_p2 = snac_stick(p2_joy_74, snac_is_n64);
+wire [15:0] word_p1 = snac_pad(p1_map, stick_p1, stick_axes);
+wire [15:0] word_p2 = snac_pad(p2_map, stick_p2, stick_axes);
+wire [15:0] snac_p1 = n64_as_gun ? n64_gun(word_p1) : n64_as_mk ? n64_mk(word_p1) : word_p1;
+wire [15:0] snac_p2 = n64_as_gun ? n64_gun(word_p2) : n64_as_mk ? n64_mk(word_p2) : word_p2;
 
 // Players 3 and 4 are not mixed with Pocket controllers (the Pocket has two): the SNAC words as they are.
-assign snac_p3_key = ana_ena_74 ? p3_btn_74 : 16'd0;
-assign snac_p4_key = ana_ena_74 ? p4_btn_74 : 16'd0;
+assign snac_p3_key = ana_ena_74 ? p3_map : 16'd0;
+assign snac_p4_key = ana_ena_74 ? p4_map : 16'd0;
 
 // A SNAC pad routed to a player with no Pocket controller attached would
 // arrive with controller type [31:28] = 0 ("none"), which some cores ignore.
