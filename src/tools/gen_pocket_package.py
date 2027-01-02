@@ -190,6 +190,16 @@ def data_json():
             'parameters': '0x1000000', 'filename': 'analogizer.bin',
             'extensions': ['bin'], 'address': '0xF7000000', 'nonvolatile': False,
         },
+        {   # button and stick maps of the SNAC controllers, common to all cores
+            'name': 'Analogizer buttons', 'id': 11, 'required': False,
+            'parameters': '0x1000000', 'filename': 'analogizer_map.bin',
+            'extensions': ['bin'], 'size_maximum': '0x1000', 'address': '0xF7001000', 'nonvolatile': False,
+        },
+        {   # profile of this core: its own maps and settings
+            'name': 'Analogizer profile', 'id': 12, 'required': False,
+            'parameters': '0x1000000', 'filename': 'core_mk2.bin',
+            'extensions': ['bin'], 'size_maximum': '0x1000', 'address': '0xF7002000', 'nonvolatile': False,
+        },
     ]}}
 
 
